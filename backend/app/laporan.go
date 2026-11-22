@@ -1,8 +1,11 @@
 package app
 
 import (
+	"context"
 	"encoding/csv"
 	"fmt"
+	"io"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -116,13 +119,24 @@ func (s *Server) ekspor(w http.ResponseWriter, r *http.Request) {
 		s.salah(w, err)
 		return
 	}
-	t, err := s.ambilToko(r.Context(), p.TokoID)
-	if err != nil {
-		s.salah(w, err)
-		return
-	}
-	loc, _ := time.LoadLocation(t.Zona)
 	item := r.URL.Query().Get("jenis") == "item"
+	jenis := "transaksi"
+	if item {
+		jenis = "rincian-produk"
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s-%s-%s_%s.csv"`, p.KodeToko, jenis, dari.Format("20060102"), sampai.Format("20060102")))
+	if err := s.tulisCSV(r.Context(), w, p.TokoID, dari, sampai, item); err != nil {
+		slog.Error("ekspor", "err", err) // header sudah terkirim: file terpotong lebih jujur daripada data salah
+	}
+}
+
+func (s *Server) tulisCSV(ctx context.Context, w io.Writer, tokoID int64, dari, sampai time.Time, item bool) error {
+	t, err := s.ambilToko(ctx, tokoID)
+	if err != nil {
+		return err
+	}
+	loc := t.lokasi()
 	q := `SELECT o.id, o.waktu, u.nama, o.metode, o.status, o.subtotal, o.diskon, o.pajak, o.total, NULL::text, NULL::int, NULL::bigint `
 	if item {
 		q = `SELECT o.id, o.waktu, u.nama, o.metode, o.status, 0::bigint, 0::bigint, 0::bigint, 0::bigint, i.nama, i.qty, i.harga `
@@ -132,19 +146,14 @@ func (s *Server) ekspor(w http.ResponseWriter, r *http.Request) {
 		q += `JOIN pesanan_item i ON i.pesanan_id=o.id `
 	}
 	q += `WHERE o.toko_id=$1 AND (o.waktu AT TIME ZONE t.zona)::date BETWEEN $2 AND $3 ORDER BY o.id`
-	rows, err := s.DB.Query(r.Context(), q, p.TokoID, dari, sampai)
+	rows, err := s.DB.Query(ctx, q, tokoID, dari, sampai)
 	if err != nil {
-		s.salah(w, err)
-		return
+		return err
 	}
 	defer rows.Close()
-	jenis := "transaksi"
-	if item {
-		jenis = "rincian-produk"
+	if _, err := w.Write([]byte{0xEF, 0xBB, 0xBF}); err != nil { // BOM UTF-8
+		return err
 	}
-	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s-%s-%s_%s.csv"`, t.Kode, jenis, dari.Format("20060102"), sampai.Format("20060102")))
-	_, _ = w.Write([]byte{0xEF, 0xBB, 0xBF}) // BOM UTF-8
 	c := csv.NewWriter(w)
 	c.Comma = ';'
 	if item {
@@ -160,7 +169,7 @@ func (s *Server) ekspor(w http.ResponseWriter, r *http.Request) {
 		var qty *int
 		var harga *int64
 		if err := rows.Scan(&id, &waktu, &kasir, &metode, &status, &sub, &dis, &paj, &tot, &nama, &qty, &harga); err != nil {
-			return // header sudah terkirim: berhenti saja, file terpotong lebih jujur daripada data salah
+			return err
 		}
 		wl := waktu.In(loc)
 		b := []string{strconv.FormatInt(id, 10), wl.Format("2006-01-02"), wl.Format("15:04"), selCSV(kasir), metode, status}
@@ -169,7 +178,13 @@ func (s *Server) ekspor(w http.ResponseWriter, r *http.Request) {
 		} else {
 			b = append(b, strconv.FormatInt(sub, 10), strconv.FormatInt(dis, 10), strconv.FormatInt(paj, 10), strconv.FormatInt(tot, 10))
 		}
-		_ = c.Write(b)
+		if err := c.Write(b); err != nil {
+			return err
+		}
 	}
 	c.Flush()
+	if err := c.Error(); err != nil {
+		return err
+	}
+	return rows.Err()
 }

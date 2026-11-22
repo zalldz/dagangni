@@ -26,7 +26,7 @@ Uang selalu `BIGINT` rupiah (tanpa desimal). Waktu `timestamptz`, ditampilkan se
 3. ✅ **Frontend kasir** (2026-11-22) — SvelteKit PWA: kasir, riwayat, admin; offline-first + antrean sinkron.
 4. ✅ **Pembayaran & struk** (2026-11-22) — QRIS dinamis dari QRIS statis toko, struk teks/ESC-POS, printer LAN, RawBT/Bluetooth.
 5. ✅ **Pelanggan** (2026-11-22) — menu QR per meja, pesan antar (status, ongkir, QR pembayaran), foto produk.
-6. **Telegram** — bot per toko: catat uang, rekap harian/mingguan + grafik, stok menipis, backup, notif keamanan.
+6. ✅ **Telegram** (2026-11-22) — bot per toko: catat uang, rekap harian/mingguan + grafik, stok menipis, backup, notif keamanan.
 7. **Pindah dari laporin** — skrip impor `laporin.db` ke satu toko, uji paralel, lalu matikan laporin.
 8. **Produksi** — deploy (systemd/PM2 + cloudflared), backup Postgres terjadwal, pemantauan.
 
@@ -42,8 +42,8 @@ Uang selalu `BIGINT` rupiah (tanpa desimal). Waktu `timestamptz`, ditampilkan se
 - [x] QRIS dinamis (sama persis dengan laporin), baca foto QRIS statis, QR langsung di lembar Bayar
 - [x] struk (cetak browser, RawBT untuk printer Bluetooth/LAN) — cetak LAN langsung dari server dihapus: server SaaS tidak berada di jaringan warung
 - [x] menu QR meja + cetak QR meja, pesan antar + status + ongkir (+ QRIS dinamis di HP pelanggan, rem spam per IP & per toko)
-- [ ] bot Telegram: catat masuk/keluar, rekap 20:00, mingguan Senin, stok menipis, backup mingguan, /pin, /kasir
-- [ ] notif keamanan: login owner perangkat baru, rekening/QRIS diubah, tebakan PIN
+- [x] bot Telegram: catat masuk/keluar, rekap 20:00, mingguan Senin (+ grafik batang teks & file CSV), stok menipis, produk/stok, /pin (reset PIN lupa), /kasir — satu bot untuk semua toko, dihubungkan dengan kode sekali pakai
+- [x] notif keamanan: login owner perangkat baru, rekening/QRIS diubah, tebakan PIN (+ pesanan pelanggan baru)
 
 ## Menjalankan (pengembang)
 ```

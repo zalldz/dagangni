@@ -40,6 +40,11 @@ func main() {
 	}
 
 	s := &app.Server{DB: db, Sekarang: time.Now, CookieSecure: os.Getenv("COOKIE_SECURE") == "1", Web: web.Handler()}
+	if tok := os.Getenv("TELEGRAM_TOKEN"); tok != "" {
+		s.Bot = app.BaruTelegram(tok, s)
+		s.Notif = s.Bot.KabariToko
+		go s.Bot.Jalan(ctx)
+	}
 	// loopback: akses publik hanya lewat tunnel HTTPS (cloudflared)
 	addr := net.JoinHostPort(env("HOST", "127.0.0.1"), env("PORT", "8099"))
 	srv := &http.Server{Addr: addr, Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second,

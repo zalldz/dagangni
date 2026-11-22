@@ -23,6 +23,7 @@ type Server struct {
 	CookieSecure bool                            // true bila hanya diakses lewat HTTPS (produksi)
 	Notif        func(tokoID int64, teks string) // kabar ke pemilik (Telegram, tahap 6); nil = diam
 	Web          http.Handler                    // tampilan (frontend yang dibundel); nil = hanya API
+	Bot          *Telegram                       // nil = Telegram tidak aktif
 }
 
 // Pengguna yang sedang login, dipasang oleh perlu().
@@ -72,6 +73,9 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /api/masuk/{id}", s.perlu("", s.masukUbah))
 	m.HandleFunc("POST /api/produk/{id}/foto", s.perlu("owner", s.fotoSimpan))
 	m.HandleFunc("GET /api/meja/qr.png", s.perlu("owner", s.mejaQR))
+	m.HandleFunc("GET /api/telegram", s.perlu("owner", s.telegramStatus))
+	m.HandleFunc("POST /api/telegram/kode", s.perlu("owner", s.telegramKode))
+	m.HandleFunc("POST /api/telegram/putus", s.perlu("owner", s.telegramPutus))
 
 	m.HandleFunc("GET /api/toko", s.perlu("owner", s.tokoBaca))
 	m.HandleFunc("POST /api/toko", s.perlu("owner", s.tokoSimpan))

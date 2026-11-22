@@ -19,7 +19,7 @@
 			if (tab === 'produk') produk = (await api('produk?semua=1')).produk;
 			if (tab === 'kasir') kasir = (await api('kasir')).kasir;
 			if (tab === 'shift') shift = (await api('shift')).shift;
-			if (tab === 'toko') toko = await api('toko');
+			if (tab === 'toko') [toko, tg] = await Promise.all([api('toko'), api('telegram')]);
 			if (tab === 'audit') audit = (await api('audit')).audit;
 		} catch (e) {
 			galat = pesan(e);
@@ -155,6 +155,22 @@
 	}
 	const rupiahKetik = (v: string) => (angka(v) ? angka(v).toLocaleString('id-ID') : '');
 
+	let tg = $state<{ aktif: boolean; terhubung: boolean } | null>(null);
+	let tgLink = $state('');
+	async function hubungkanTG() {
+		try {
+			tgLink = (await api('telegram/kode', {})).link;
+			open(tgLink, '_blank', 'noopener');
+		} catch (err) {
+			galat = pesan(err);
+		}
+	}
+	async function putusTG() {
+		if (!confirm('Putuskan Telegram? Rekap & kabar tidak dikirim lagi.')) return;
+		await api('telegram/putus', {});
+		tg = await api('telegram');
+	}
+
 	let qrisPesan = $state('');
 	async function unggahQRIS(e: Event & { currentTarget: HTMLInputElement }) {
 		const f = e.currentTarget.files?.[0];
@@ -269,6 +285,19 @@
 			{#if simpanOk}<p class="lencana hijau" role="status">Tersimpan ✓</p>{/if}
 			<button class="utama">Simpan</button>
 		</form>
+		<section class="kartu qris-atur">
+			<h3>Telegram</h3>
+			{#if !tg?.aktif}
+				<p class="redup">Bot Telegram belum diaktifkan di server.</p>
+			{:else if tg.terhubung}
+				<p><span class="lencana hijau">Terhubung ✓</span> Rekap tiap malam, kabar pesanan & keamanan dikirim ke Telegram kamu. Lupa PIN? Ketik <b>/pin 123456</b> di chat bot.</p>
+				<button class="bahaya kecil" onclick={putusTG}>Putuskan</button>
+			{:else}
+				<p class="redup">Dapat rekap tiap malam, kabar pesanan pelanggan, peringatan stok, dan bisa ganti PIN kalau lupa.</p>
+				<button class="utama" onclick={hubungkanTG}>Hubungkan Telegram</button>
+				{#if tgLink}<p class="bantuan">Telegram tidak terbuka? <a href={tgLink} target="_blank" rel="noopener">Ketuk di sini</a>, lalu tekan <b>Start</b>. Setelah itu muat ulang halaman ini. Berlaku 15 menit.</p>{/if}
+			{/if}
+		</section>
 		<section class="kartu qris-atur">
 			<h3>QRIS toko</h3>
 			{#if toko.ada_qris}
