@@ -2,6 +2,9 @@
 	import { api, ambil, simpan, pesan } from './api';
 	import { muatMe } from './app.svelte';
 
+	// ?toko=<kode> dari link/bookmark toko (mis. alamat lama laporin): kode toko langsung terisi
+	const dariLink = new URLSearchParams(location.search).get('toko')?.trim().toLowerCase() ?? '';
+	if (dariLink) simpan('dg_kode', dariLink);
 	let mode = $state<'masuk' | 'daftar'>(ambil('dg_kode', '') ? 'masuk' : 'daftar');
 	let kode = $state(ambil('dg_kode', ''));
 	let gantiToko = $state(!ambil('dg_kode', ''));

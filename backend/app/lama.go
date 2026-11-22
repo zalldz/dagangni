@@ -21,8 +21,9 @@ func (s *Server) pasangAlamatLama(m *http.ServeMux, kode string) {
 	alih := func(tujuan func(r *http.Request) string) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, tujuan(r), http.StatusFound) }
 	}
-	m.HandleFunc("GET /pos/{$}", alih(func(*http.Request) string { return "/" }))
-	m.HandleFunc("GET /pos", alih(func(*http.Request) string { return "/" }))
+	// bookmark kasir lama: kode toko ikut, jadi kasir tidak perlu mengetiknya
+	m.HandleFunc("GET /pos/{$}", alih(func(*http.Request) string { return "/?toko=" + kode }))
+	m.HandleFunc("GET /pos", alih(func(*http.Request) string { return "/?toko=" + kode }))
 	m.HandleFunc("GET /pos/antar", alih(func(*http.Request) string { return "/pesan/" + kode }))
 	m.HandleFunc("GET /pos/meja/{no}", alih(func(r *http.Request) string {
 		if n, err := strconv.Atoi(r.PathValue("no")); err == nil && n > 0 && n < 1000 {

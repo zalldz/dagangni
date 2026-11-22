@@ -126,8 +126,8 @@ func TestAlamatLamaLaporin(t *testing.T) {
 	defer hs.Close()
 	c := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	for asal, tujuan := range map[string]string{
-		"/pos/":               "/",
-		"/pos":                "/",
+		"/pos/":               "/?toko=jajanan-mama-ali",
+		"/pos":                "/?toko=jajanan-mama-ali",
 		"/pos/meja/3":         "/pesan/jajanan-mama-ali?meja=3",
 		"/pos/meja/abc":       "/pesan/jajanan-mama-ali",
 		"/pos/antar":          "/pesan/jajanan-mama-ali",
