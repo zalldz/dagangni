@@ -2,3 +2,6 @@
 data/
 backend/dagangni
 node_modules/
+frontend/.svelte-kit/
+backend/web/dist/*
+!backend/web/dist/.keep

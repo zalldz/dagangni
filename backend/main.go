@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"dagangni/app"
+	"dagangni/web"
 )
 
 func env(k, def string) string {
@@ -38,7 +39,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	s := &app.Server{DB: db, Sekarang: time.Now, CookieSecure: os.Getenv("COOKIE_SECURE") == "1"}
+	s := &app.Server{DB: db, Sekarang: time.Now, CookieSecure: os.Getenv("COOKIE_SECURE") == "1", Web: web.Handler()}
 	// loopback: akses publik hanya lewat tunnel HTTPS (cloudflared)
 	addr := net.JoinHostPort(env("HOST", "127.0.0.1"), env("PORT", "8099"))
 	srv := &http.Server{Addr: addr, Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second,

@@ -1,0 +1,11 @@
+{
+	"name": "Dagangni",
+	"short_name": "Dagangni",
+	"description": "Kasir warung yang gampang",
+	"start_url": "/",
+	"display": "standalone",
+	"background_color": "#f7f3ef",
+	"theme_color": "#b4472a",
+	"lang": "id",
+	"icons": [{ "src": "/ikon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

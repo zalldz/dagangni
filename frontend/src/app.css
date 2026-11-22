@@ -1,0 +1,110 @@
+/* Token: satu aksen bata hangat; sisanya netral hangat. Semua warna berpasangan terang/gelap. */
+:root {
+	color-scheme: light dark;
+	--bg: light-dark(#f7f3ef, #15110f);
+	--kartu: light-dark(#ffffff, #221c19);
+	--kartu-2: light-dark(#f1ebe5, #2c2521);
+	--teks: light-dark(#1f1a17, #f2ece7);
+	--redup: light-dark(#6b6058, #b3a79e);
+	--garis: light-dark(#e2d9d1, #3a322d);
+	--aksen: light-dark(#b4472a, #f08a62);
+	--aksen-teks: light-dark(#ffffff, #1c1310);
+	--aksen-lembut: light-dark(#fbe7df, #3d2419);
+	--hijau: light-dark(#1f7a4a, #6fd39b);
+	--hijau-lembut: light-dark(#e1f3e8, #183526);
+	--merah: light-dark(#b42318, #ff8a80);
+	--merah-lembut: light-dark(#fde8e6, #3a1c19);
+	--kuning-lembut: light-dark(#fff4d6, #3a3018);
+	--r: 12px;
+	--r-besar: 18px;
+	--bayang: 0 1px 2px light-dark(#0000000f, #0000004d), 0 4px 16px light-dark(#0000000a, #00000033);
+	accent-color: var(--aksen);
+	-webkit-text-size-adjust: 100%;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--teks);
+	font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	font-variant-numeric: tabular-nums;
+	-webkit-tap-highlight-color: transparent;
+}
+h1, h2, h3 { line-height: 1.2; margin: 0 0 .5rem; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1.05rem; }
+p { margin: 0 0 .75rem; }
+a { color: var(--aksen); }
+
+/* tombol & input: target sentuh >= 48px, font >= 16px agar iOS tidak zoom */
+button, input, select, textarea { font: inherit; font-size: max(1rem, 1em); color: inherit; }
+button {
+	min-height: 48px; padding: .6rem 1rem; border-radius: var(--r);
+	border: 1px solid var(--garis); background: var(--kartu); cursor: pointer;
+	font-weight: 600; touch-action: manipulation;
+	transition: transform .08s ease, background-color .15s ease;
+}
+button:active:not(:disabled) { transform: scale(.97); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button.utama { background: var(--aksen); color: var(--aksen-teks); border-color: transparent; }
+button.bahaya { color: var(--merah); border-color: currentColor; background: transparent; }
+button.datar { background: transparent; border-color: transparent; }
+button.kecil { min-height: 40px; padding: .35rem .75rem; font-size: .9rem; }
+:focus-visible { outline: 3px solid var(--aksen); outline-offset: 2px; }
+
+input, select, textarea {
+	width: 100%; min-height: 48px; padding: .7rem .85rem;
+	border: 1px solid light-dark(#8a7f77, #6d625b); border-radius: var(--r);
+	background: var(--kartu);
+}
+input:user-invalid { border-color: var(--merah); }
+label { display: block; font-weight: 600; font-size: .95rem; margin-bottom: .3rem; }
+.isian { margin-bottom: 1rem; }
+.bantuan { font-size: .85rem; color: var(--redup); margin-top: .25rem; }
+.galat { color: var(--merah); background: var(--merah-lembut); padding: .6rem .8rem; border-radius: var(--r); font-weight: 600; margin-bottom: .75rem; }
+.galat:empty { display: none; }
+
+.kartu { background: var(--kartu); border: 1px solid var(--garis); border-radius: var(--r-besar); padding: 1rem; box-shadow: var(--bayang); }
+.redup { color: var(--redup); }
+.baris { display: flex; gap: .5rem; align-items: center; }
+.baris > .isi { flex: 1; min-width: 0; }
+.antara { display: flex; justify-content: space-between; gap: .75rem; align-items: center; }
+.tumpuk > * + * { margin-top: .75rem; }
+.angka-besar { font-size: 1.8rem; font-weight: 800; letter-spacing: -.01em; }
+.label-kecil { font-size: .8rem; font-weight: 700; color: var(--redup); text-transform: uppercase; letter-spacing: .04em; }
+
+/* pilihan tersegmen (radio) */
+.segmen { display: flex; gap: .25rem; padding: .25rem; background: var(--kartu-2); border-radius: var(--r); }
+.segmen label { flex: 1; margin: 0; }
+.segmen input { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.segmen span { display: grid; place-items: center; min-height: 44px; border-radius: 9px; font-weight: 600; cursor: pointer; text-align: center; padding: 0 .5rem; }
+.segmen input:checked + span { background: var(--kartu); box-shadow: var(--bayang); color: var(--aksen); }
+.segmen input:focus-visible + span { outline: 3px solid var(--aksen); }
+
+/* dialog bawaan browser: modal sungguhan (fokus, Esc, tombol kembali). Di HP tampil sebagai lembar dari bawah. */
+dialog {
+	border: none; padding: 0; background: var(--kartu); color: var(--teks);
+	border-radius: var(--r-besar); width: min(560px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem);
+	box-shadow: 0 10px 40px #0005;
+}
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { background: #0008; overflow: hidden; overscroll-behavior: contain; }
+dialog .dalam { padding: 1.25rem; overflow-y: auto; max-height: calc(100dvh - 2rem); }
+dialog .kaki { display: flex; gap: .5rem; margin-top: 1rem; }
+dialog .kaki > * { flex: 1; }
+@media (max-width: 640px) {
+	dialog { margin: auto 0 0; width: 100vw; max-width: 100vw; border-radius: var(--r-besar) var(--r-besar) 0 0; padding-bottom: env(safe-area-inset-bottom); }
+	dialog[open] { animation: naik .2s ease-out; }
+}
+@keyframes naik { from { transform: translateY(30%); } }
+@media (prefers-reduced-motion: reduce) { *, dialog[open] { animation: none !important; transition: none !important; } }
+
+.lencana { display: inline-block; font-size: .78rem; font-weight: 700; padding: .1rem .5rem; border-radius: 99px; background: var(--kartu-2); color: var(--redup); }
+.lencana.hijau { background: var(--hijau-lembut); color: var(--hijau); }
+.lencana.merah { background: var(--merah-lembut); color: var(--merah); }
+.lencana.kuning { background: var(--kuning-lembut); color: light-dark(#7a5a00, #f3d27a); }
+.kosong { text-align: center; padding: 2rem 1rem; color: var(--redup); }
+.kosong b { display: block; color: var(--teks); font-size: 1.05rem; margin-bottom: .25rem; }
+.visually-hidden { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }

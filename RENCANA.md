@@ -23,7 +23,7 @@ Uang selalu `BIGINT` rupiah (tanpa desimal). Waktu `timestamptz`, ditampilkan se
 ## Tahap
 1. ✅ **Fondasi backend** (2026-11-22) — skema DB multi-toko, daftar toko, login/sesi, produk + kategori + stok, checkout idempoten, riwayat, batal. Tes integrasi ke Postgres sungguhan, termasuk tes isolasi antar toko.
 2. ✅ **Uang & laporan** (2026-11-22) — shift (modal, kas sistem, koreksi), catatan uang manual, laporan harian/rentang, audit log, ekspor CSV, diskon + batas diskon kasir + persetujuan PIN owner, pajak.
-3. **Frontend kasir** — SvelteKit PWA: kasir, riwayat, admin; offline-first + antrean sinkron.
+3. ✅ **Frontend kasir** (2026-11-22) — SvelteKit PWA: kasir, riwayat, admin; offline-first + antrean sinkron.
 4. **Pembayaran & struk** — QRIS dinamis dari QRIS statis toko, struk teks/ESC-POS, printer LAN, RawBT/Bluetooth.
 5. **Pelanggan** — menu QR per meja, pesan antar (status, ongkir, QR pembayaran), foto produk.
 6. **Telegram** — bot per toko: catat uang, rekap harian/mingguan + grafik, stok menipis, backup, notif keamanan.
@@ -32,8 +32,8 @@ Uang selalu `BIGINT` rupiah (tanpa desimal). Waktu `timestamptz`, ditampilkan se
 
 ## Paritas fitur laporin (centang saat selesai)
 - [x] login PIN owner/kasir, ganti PIN = semua sesi keluar, nonaktifkan kasir (+ daftar toko, kunci salah PIN, isolasi toko)
-- [ ] produk: tambah/ubah/hapus, aktif/nonaktif (satuan & massal), stok ±, foto, kategori Makanan/Minuman
-- [ ] kasir: keranjang, diskon %/Rp, pajak, tunai (kembalian)/QRIS/transfer, kunci idempoten, offline — server ✅ (+ persetujuan diskon PIN pemilik, pengaturan pajak/zona), tampilan menunggu tahap 3
+- [ ] produk: tambah/ubah/hapus, aktif/nonaktif, stok ±, kategori ✅ — sisa: foto (tahap 5), aktif/nonaktif massal
+- [x] kasir: keranjang, diskon %/Rp, pajak, tunai (kembalian)/QRIS/transfer, kunci idempoten, offline (+ persetujuan diskon PIN pemilik, pengaturan pajak/zona, buka aplikasi tanpa internet)
 - [x] riwayat hari ini, batal order (stok kembali), koreksi metode bayar
 - [x] shift: buka (modal), tutup (kas dihitung), rincian modal + tunai − pengeluaran, koreksi (pengeluaran hanya mengurangi laci pencatatnya)
 - [x] laporan 1/7/30 hari, per metode, per kasir, terlaris, stok menipis, pengeluaran (+ per hari, rentang tanggal, zona toko)
@@ -51,5 +51,8 @@ docker compose up -d                      # Postgres di 127.0.0.1:5433 (password
 cd backend
 DATABASE_URL=postgres://dagangni:<DB_PASSWORD>@127.0.0.1:5433/dagangni go run .        # http://127.0.0.1:8099
 TEST_DATABASE_URL=postgres://dagangni:<DB_PASSWORD>@127.0.0.1:5433/dagangni_tes go test ./...
+cd ../frontend && npm install && npm run build   # hasil ke backend/web/dist, ikut dibundel saat go build
+npm run dev                                      # pengembangan tampilan, /api diteruskan ke :8099
+python3 uji/e2e.py <folder>                      # uji alur lengkap di browser ukuran HP (DB kosong)
 ```
 Go 1.22 di server ini: pakai `GOTOOLCHAIN=local`; dependensi dipatok ke versi yang cocok (pgx v5.7.2, x/crypto v0.31.0).

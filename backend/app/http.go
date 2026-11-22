@@ -9,6 +9,7 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -21,6 +22,7 @@ type Server struct {
 	Sekarang     func() time.Time
 	CookieSecure bool                            // true bila hanya diakses lewat HTTPS (produksi)
 	Notif        func(tokoID int64, teks string) // kabar ke pemilik (Telegram, tahap 6); nil = diam
+	Web          http.Handler                    // tampilan (frontend yang dibundel); nil = hanya API
 }
 
 // Pengguna yang sedang login, dipasang oleh perlu().
@@ -72,6 +74,12 @@ func (s *Server) Handler() http.Handler {
 
 	m.HandleFunc("GET /api/laporan", s.perlu("owner", s.laporan))
 	m.HandleFunc("GET /api/ekspor.csv", s.perlu("owner", s.ekspor))
+	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		tulis(w, 404, map[string]string{"error": "Tidak ditemukan"})
+	})
+	if s.Web != nil {
+		m.Handle("/", s.Web)
+	}
 	return s.header(m)
 }
 
@@ -80,7 +88,9 @@ func (s *Server) header(h http.Handler) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Referrer-Policy", "same-origin")
-		w.Header().Set("Cache-Control", "private, no-store") // data toko jangan disimpan CDN
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			w.Header().Set("Cache-Control", "private, no-store") // data toko jangan disimpan CDN
+		}
 		if r.Method == http.MethodPost {
 			// hanya JSON: form lintas-situs (CSRF) tidak bisa mengirim application/json tanpa preflight
 			if mt, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); mt != "application/json" {
