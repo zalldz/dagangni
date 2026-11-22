@@ -235,7 +235,7 @@ func TestProdukDanKasir(t *testing.T) {
 	}
 	beli["kunci"] = "hp-sari-0002"
 	beli["diskon_nilai"] = 11
-	if _, v := k.kirim("/api/pesanan", beli); v["error"] != "Diskon kasir maksimal 10%" {
+	if _, v := k.kirim("/api/pesanan", beli); v["error"] != "Diskon di atas 10% perlu PIN pemilik" {
 		t.Fatal(v)
 	}
 	k.wajib(400, "/api/pesanan", map[string]any{"items": []any{map[string]any{"id": nasi, "qty": 3}}, "metode": "qris"}) // stok tinggal 2

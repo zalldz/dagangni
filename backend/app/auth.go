@@ -307,7 +307,52 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
-	tulis(w, 200, map[string]any{"pengguna": penggunaDari(r)})
+	p := penggunaDari(r)
+	sh, err := s.shiftAktif(r.Context(), p.ID)
+	if err != nil {
+		s.salah(w, err)
+		return
+	}
+	t, err := s.ambilToko(r.Context(), p.TokoID)
+	if err != nil {
+		s.salah(w, err)
+		return
+	}
+	tulis(w, 200, map[string]any{"pengguna": p, "shift": sh, "toko": t})
+}
+
+// cekPinPemilik: persetujuan pemilik di HP kasir (diskon di atas batas). Ikut batas salah PIN seperti login.
+func (s *Server) cekPinPemilik(r *http.Request, p Pengguna, pin string) (string, error) {
+	ctx := r.Context()
+	akun := p.KodeToko + "/#pin-pemilik"
+	kIP, kN, kH := "ip:"+ipKlien(r), "n:"+akun, "h:"+akun
+	if kunci, err := s.terkunci(ctx, map[string]int{kIP: batasIP, kN: batasNama, kH: batasHarian}); err != nil || kunci {
+		if err != nil {
+			return "", err
+		}
+		return "", gagal("Terlalu banyak PIN pemilik salah, coba lagi nanti")
+	}
+	rows, err := s.DB.Query(ctx, `SELECT nama, pin_hash FROM pengguna WHERE toko_id=$1 AND peran='owner' AND aktif`, p.TokoID)
+	if err != nil {
+		return "", err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var nama, h string
+		if err := rows.Scan(&nama, &h); err != nil {
+			return "", err
+		}
+		if bcrypt.CompareHashAndPassword([]byte(h), []byte(pin)) == nil {
+			return nama, nil
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return "", err
+	}
+	if _, err := s.catatGagal(ctx, kIP, kN, kH); err != nil {
+		return "", err
+	}
+	return "", gagal("PIN pemilik salah")
 }
 
 // ---------- kelola kasir (pemilik) ----------

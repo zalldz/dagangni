@@ -33,7 +33,9 @@ type Pesanan struct {
 	Kembali  int64     `json:"kembali"`
 	Status   string    `json:"status"`
 	Offline  bool      `json:"offline"`
-	Items    []Item    `json:"items"`
+	// nama pemilik yang menyetujui diskon kasir di atas batas
+	Disetujui *string `json:"disetujui"`
+	Items     []Item  `json:"items"`
 }
 
 type inputPesanan struct {
@@ -46,7 +48,8 @@ type inputPesanan struct {
 	Metode      string     `json:"metode"`
 	Bayar       int64      `json:"bayar"`
 	Kunci       string     `json:"kunci"`
-	Waktu       *time.Time `json:"waktu"` // diisi HP untuk transaksi yang dibuat saat offline
+	Waktu       *time.Time `json:"waktu"`       // diisi HP untuk transaksi yang dibuat saat offline
+	PinPemilik  string     `json:"pin_pemilik"` // persetujuan diskon kasir di atas batas
 }
 
 // hitungDiskon: hasil dibulatkan ke rupiah, tidak pernah melebihi subtotal.
@@ -75,7 +78,16 @@ func (s *Server) pesananBuat(w http.ResponseWriter, r *http.Request) {
 		s.salah(w, err)
 		return
 	}
-	id, err := s.buatPesanan(r.Context(), penggunaDari(r), d)
+	p := penggunaDari(r)
+	setuju := ""
+	if d.PinPemilik != "" && p.Peran != "owner" {
+		var err error
+		if setuju, err = s.cekPinPemilik(r, p, d.PinPemilik); err != nil {
+			s.salah(w, err)
+			return
+		}
+	}
+	id, err := s.buatPesanan(r.Context(), p, d, setuju)
 	if err != nil {
 		s.salah(w, err)
 		return
@@ -88,7 +100,8 @@ func (s *Server) pesananBuat(w http.ResponseWriter, r *http.Request) {
 	tulis(w, 200, o)
 }
 
-func (s *Server) buatPesanan(ctx context.Context, p Pengguna, d inputPesanan) (int64, error) {
+// buatPesanan: setuju = nama pemilik yang sudah memverifikasi PIN untuk diskon di atas batas ("" = tidak ada).
+func (s *Server) buatPesanan(ctx context.Context, p Pengguna, d inputPesanan, setuju string) (int64, error) {
 	switch {
 	case d.Metode != "tunai" && d.Metode != "qris" && d.Metode != "transfer":
 		return 0, gagal("Metode bayar tidak valid")
@@ -159,8 +172,12 @@ func (s *Server) buatPesanan(ctx context.Context, p Pengguna, d inputPesanan) (i
 		if err != nil {
 			return err
 		}
+		var disetujui *string
 		if p.Peran != "owner" && persen > diskonMaks+1e-9 {
-			return gagal("Diskon kasir maksimal %.0f%%", diskonMaks)
+			if setuju == "" {
+				return gagal("Diskon di atas %g%% perlu PIN pemilik", diskonMaks)
+			}
+			disetujui = &setuju
 		}
 		pajak := int64(math.Round(float64(subtotal-diskon) * pajakPersen / 100))
 		total := subtotal - diskon + pajak
@@ -189,10 +206,15 @@ func (s *Server) buatPesanan(ctx context.Context, p Pengguna, d inputPesanan) (i
 		if d.Kunci != "" {
 			kunci = &d.Kunci
 		}
-		if err := tx.QueryRow(ctx, `INSERT INTO pesanan (toko_id, pengguna_id, shift_id, waktu, subtotal, diskon, pajak, total, metode, bayar, kembali, kunci, offline)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
-			p.TokoID, p.ID, shiftID, waktu, subtotal, diskon, pajak, total, d.Metode, bayar, bayar-total, kunci, d.Waktu != nil).Scan(&pesananID); err != nil {
+		if err := tx.QueryRow(ctx, `INSERT INTO pesanan (toko_id, pengguna_id, shift_id, waktu, subtotal, diskon, pajak, total, metode, bayar, kembali, kunci, offline, disetujui)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+			p.TokoID, p.ID, shiftID, waktu, subtotal, diskon, pajak, total, d.Metode, bayar, bayar-total, kunci, d.Waktu != nil, disetujui).Scan(&pesananID); err != nil {
 			return err
+		}
+		if disetujui != nil {
+			if err := audit(ctx, tx, p, "diskon", fmt.Sprintf("pesanan #%d diskon Rp%d (%.0f%%) disetujui %s", pesananID, diskon, persen, setuju)); err != nil {
+				return err
+			}
 		}
 		for _, it := range items {
 			if _, err := tx.Exec(ctx, `INSERT INTO pesanan_item (pesanan_id, produk_id, nama, harga, qty) VALUES ($1,$2,$3,$4,$5)`,
@@ -214,9 +236,9 @@ func (s *Server) buatPesanan(ctx context.Context, p Pengguna, d inputPesanan) (i
 
 func (s *Server) ambilPesanan(ctx context.Context, tokoID, id int64) (*Pesanan, error) {
 	var o Pesanan
-	err := s.DB.QueryRow(ctx, `SELECT o.id, o.waktu, u.nama, o.subtotal, o.diskon, o.pajak, o.total, o.metode, o.bayar, o.kembali, o.status, o.offline
+	err := s.DB.QueryRow(ctx, `SELECT o.id, o.waktu, u.nama, o.subtotal, o.diskon, o.pajak, o.total, o.metode, o.bayar, o.kembali, o.status, o.offline, o.disetujui
 		FROM pesanan o JOIN pengguna u ON u.id=o.pengguna_id WHERE o.id=$1 AND o.toko_id=$2`, id, tokoID).
-		Scan(&o.ID, &o.Waktu, &o.Kasir, &o.Subtotal, &o.Diskon, &o.Pajak, &o.Total, &o.Metode, &o.Bayar, &o.Kembali, &o.Status, &o.Offline)
+		Scan(&o.ID, &o.Waktu, &o.Kasir, &o.Subtotal, &o.Diskon, &o.Pajak, &o.Total, &o.Metode, &o.Bayar, &o.Kembali, &o.Status, &o.Offline, &o.Disetujui)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, gagal("Pesanan tidak ada")
 	}
@@ -234,7 +256,7 @@ func (s *Server) ambilPesanan(ctx context.Context, tokoID, id int64) (*Pesanan, 
 // pesananDaftar: transaksi hari ini (zona toko). Kasir hanya melihat miliknya.
 func (s *Server) pesananDaftar(w http.ResponseWriter, r *http.Request) {
 	p := penggunaDari(r)
-	rows, err := s.DB.Query(r.Context(), `SELECT o.id, o.waktu, u.nama, o.subtotal, o.diskon, o.pajak, o.total, o.metode, o.bayar, o.kembali, o.status, o.offline
+	rows, err := s.DB.Query(r.Context(), `SELECT o.id, o.waktu, u.nama, o.subtotal, o.diskon, o.pajak, o.total, o.metode, o.bayar, o.kembali, o.status, o.offline, o.disetujui
 		FROM pesanan o JOIN pengguna u ON u.id=o.pengguna_id JOIN toko t ON t.id=o.toko_id
 		WHERE o.toko_id=$1 AND (o.waktu AT TIME ZONE t.zona)::date = ($2::timestamptz AT TIME ZONE t.zona)::date
 		  AND ($3 OR o.pengguna_id=$4) ORDER BY o.id DESC`, p.TokoID, s.Sekarang(), p.Peran == "owner", p.ID)
@@ -244,7 +266,7 @@ func (s *Server) pesananDaftar(w http.ResponseWriter, r *http.Request) {
 	}
 	daftar, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Pesanan, error) {
 		var o Pesanan
-		err := row.Scan(&o.ID, &o.Waktu, &o.Kasir, &o.Subtotal, &o.Diskon, &o.Pajak, &o.Total, &o.Metode, &o.Bayar, &o.Kembali, &o.Status, &o.Offline)
+		err := row.Scan(&o.ID, &o.Waktu, &o.Kasir, &o.Subtotal, &o.Diskon, &o.Pajak, &o.Total, &o.Metode, &o.Bayar, &o.Kembali, &o.Status, &o.Offline, &o.Disetujui)
 		return o, err
 	})
 	if err != nil {
@@ -265,8 +287,9 @@ func (s *Server) pesananBatal(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	err = pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
 		var total int64
-		if err := tx.QueryRow(ctx, `UPDATE pesanan SET status='batal' WHERE id=$1 AND toko_id=$2 AND status='selesai' RETURNING total`,
-			id, p.TokoID).Scan(&total); err != nil {
+		var shiftID *int64
+		if err := tx.QueryRow(ctx, `UPDATE pesanan SET status='batal' WHERE id=$1 AND toko_id=$2 AND status='selesai' RETURNING total, shift_id`,
+			id, p.TokoID).Scan(&total, &shiftID); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return gagal("Pesanan tidak ada atau sudah dibatalkan")
 			}
@@ -275,7 +298,54 @@ func (s *Server) pesananBatal(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(ctx, `UPDATE produk SET stok = stok + i.qty FROM pesanan_item i WHERE i.pesanan_id=$1 AND produk.id=i.produk_id`, id); err != nil {
 			return err
 		}
+		if err := sinkronShift(ctx, tx, shiftID); err != nil {
+			return err
+		}
 		return audit(ctx, tx, p, "batal pesanan", fmt.Sprintf("#%d Rp%d", id, total))
+	})
+	if err != nil {
+		s.salah(w, err)
+		return
+	}
+	tulis(w, 200, map[string]bool{"ok": true})
+}
+
+// pesananMetode (pemilik): koreksi metode bayar bila kasir salah pilih. Laci shift dihitung ulang.
+func (s *Server) pesananMetode(w http.ResponseWriter, r *http.Request) {
+	id, err := idPath(r)
+	var d struct {
+		Metode string `json:"metode"`
+	}
+	if err == nil {
+		err = baca(r, &d)
+	}
+	if err == nil && d.Metode != "tunai" && d.Metode != "qris" && d.Metode != "transfer" {
+		err = gagal("Metode bayar tidak valid")
+	}
+	if err != nil {
+		s.salah(w, err)
+		return
+	}
+	p := penggunaDari(r)
+	ctx := r.Context()
+	err = pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		var lama string
+		var shiftID *int64
+		if err := tx.QueryRow(ctx, `SELECT metode, shift_id FROM pesanan WHERE id=$1 AND toko_id=$2 AND status='selesai' FOR UPDATE`, id, p.TokoID).
+			Scan(&lama, &shiftID); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return gagal("Pesanan tidak ada atau sudah dibatalkan")
+			}
+			return err
+		}
+		// uang diterima dianggap pas: kembalian lama tidak berlaku untuk metode baru
+		if _, err := tx.Exec(ctx, `UPDATE pesanan SET metode=$2, bayar=total, kembali=0 WHERE id=$1`, id, d.Metode); err != nil {
+			return err
+		}
+		if err := sinkronShift(ctx, tx, shiftID); err != nil {
+			return err
+		}
+		return audit(ctx, tx, p, "koreksi", fmt.Sprintf("pesanan #%d metode %s → %s", id, lama, d.Metode))
 	})
 	if err != nil {
 		s.salah(w, err)

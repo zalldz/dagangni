@@ -22,7 +22,7 @@ Uang selalu `BIGINT` rupiah (tanpa desimal). Waktu `timestamptz`, ditampilkan se
 
 ## Tahap
 1. ✅ **Fondasi backend** (2026-11-22) — skema DB multi-toko, daftar toko, login/sesi, produk + kategori + stok, checkout idempoten, riwayat, batal. Tes integrasi ke Postgres sungguhan, termasuk tes isolasi antar toko.
-2. **Uang & laporan** — shift (modal, kas sistem, koreksi), catatan uang manual, laporan harian/rentang, audit log, ekspor CSV, diskon + batas diskon kasir + persetujuan PIN owner, pajak.
+2. ✅ **Uang & laporan** (2026-11-22) — shift (modal, kas sistem, koreksi), catatan uang manual, laporan harian/rentang, audit log, ekspor CSV, diskon + batas diskon kasir + persetujuan PIN owner, pajak.
 3. **Frontend kasir** — SvelteKit PWA: kasir, riwayat, admin; offline-first + antrean sinkron.
 4. **Pembayaran & struk** — QRIS dinamis dari QRIS statis toko, struk teks/ESC-POS, printer LAN, RawBT/Bluetooth.
 5. **Pelanggan** — menu QR per meja, pesan antar (status, ongkir, QR pembayaran), foto produk.
@@ -33,12 +33,12 @@ Uang selalu `BIGINT` rupiah (tanpa desimal). Waktu `timestamptz`, ditampilkan se
 ## Paritas fitur laporin (centang saat selesai)
 - [x] login PIN owner/kasir, ganti PIN = semua sesi keluar, nonaktifkan kasir (+ daftar toko, kunci salah PIN, isolasi toko)
 - [ ] produk: tambah/ubah/hapus, aktif/nonaktif (satuan & massal), stok ±, foto, kategori Makanan/Minuman
-- [ ] kasir: keranjang, diskon %/Rp, pajak, tunai (kembalian)/QRIS/transfer, kunci idempoten, offline
-- [ ] riwayat hari ini, batal order (stok kembali), koreksi metode bayar
-- [ ] shift: buka (modal), tutup (kas dihitung), rincian modal + tunai − pengeluaran, koreksi
-- [ ] laporan 1/7/30 hari, per metode, per kasir, terlaris, stok menipis, pengeluaran
-- [ ] catatan uang manual + hapus, audit log
-- [ ] ekspor CSV (order & item), unduh backup
+- [ ] kasir: keranjang, diskon %/Rp, pajak, tunai (kembalian)/QRIS/transfer, kunci idempoten, offline — server ✅ (+ persetujuan diskon PIN pemilik, pengaturan pajak/zona), tampilan menunggu tahap 3
+- [x] riwayat hari ini, batal order (stok kembali), koreksi metode bayar
+- [x] shift: buka (modal), tutup (kas dihitung), rincian modal + tunai − pengeluaran, koreksi (pengeluaran hanya mengurangi laci pencatatnya)
+- [x] laporan 1/7/30 hari, per metode, per kasir, terlaris, stok menipis, pengeluaran (+ per hari, rentang tanggal, zona toko)
+- [x] catatan uang manual + hapus, audit log
+- [x] ekspor CSV (order & item) — unduh backup .db diganti backup Postgres terjadwal di server (tahap 8), karena satu DB berisi banyak toko
 - [ ] QRIS dinamis, baca gambar QRIS statis
 - [ ] struk (cetak browser, RawBT, printer LAN ESC/POS)
 - [ ] menu QR meja + cetak QR meja, pesan antar + status + ongkir

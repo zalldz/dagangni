@@ -55,6 +55,23 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /api/pesanan", s.perlu("", s.pesananBuat))
 	m.HandleFunc("GET /api/pesanan", s.perlu("", s.pesananDaftar))
 	m.HandleFunc("POST /api/pesanan/{id}/batal", s.perlu("owner", s.pesananBatal))
+	m.HandleFunc("POST /api/pesanan/{id}/metode", s.perlu("owner", s.pesananMetode))
+
+	m.HandleFunc("GET /api/toko", s.perlu("owner", s.tokoBaca))
+	m.HandleFunc("POST /api/toko", s.perlu("owner", s.tokoSimpan))
+	m.HandleFunc("GET /api/audit", s.perlu("owner", s.auditDaftar))
+
+	m.HandleFunc("POST /api/shift/buka", s.perlu("", s.shiftBuka))
+	m.HandleFunc("POST /api/shift/tutup", s.perlu("", s.shiftTutup))
+	m.HandleFunc("GET /api/shift", s.perlu("owner", s.shiftDaftar))
+	m.HandleFunc("POST /api/shift/{id}/koreksi", s.perlu("owner", s.shiftKoreksi))
+
+	m.HandleFunc("POST /api/kas", s.perlu("", s.kasTambah))
+	m.HandleFunc("GET /api/kas", s.perlu("owner", s.kasDaftar))
+	m.HandleFunc("POST /api/kas/{id}/hapus", s.perlu("owner", s.kasHapus))
+
+	m.HandleFunc("GET /api/laporan", s.perlu("owner", s.laporan))
+	m.HandleFunc("GET /api/ekspor.csv", s.perlu("owner", s.ekspor))
 	return s.header(m)
 }
 
