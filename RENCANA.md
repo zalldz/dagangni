@@ -25,14 +25,14 @@ Uang selalu `BIGINT` rupiah (tanpa desimal). Waktu `timestamptz`, ditampilkan se
 2. ✅ **Uang & laporan** (2026-11-22) — shift (modal, kas sistem, koreksi), catatan uang manual, laporan harian/rentang, audit log, ekspor CSV, diskon + batas diskon kasir + persetujuan PIN owner, pajak.
 3. ✅ **Frontend kasir** (2026-11-22) — SvelteKit PWA: kasir, riwayat, admin; offline-first + antrean sinkron.
 4. ✅ **Pembayaran & struk** (2026-11-22) — QRIS dinamis dari QRIS statis toko, struk teks/ESC-POS, printer LAN, RawBT/Bluetooth.
-5. **Pelanggan** — menu QR per meja, pesan antar (status, ongkir, QR pembayaran), foto produk.
+5. ✅ **Pelanggan** (2026-11-22) — menu QR per meja, pesan antar (status, ongkir, QR pembayaran), foto produk.
 6. **Telegram** — bot per toko: catat uang, rekap harian/mingguan + grafik, stok menipis, backup, notif keamanan.
 7. **Pindah dari laporin** — skrip impor `laporin.db` ke satu toko, uji paralel, lalu matikan laporin.
 8. **Produksi** — deploy (systemd/PM2 + cloudflared), backup Postgres terjadwal, pemantauan.
 
 ## Paritas fitur laporin (centang saat selesai)
 - [x] login PIN owner/kasir, ganti PIN = semua sesi keluar, nonaktifkan kasir (+ daftar toko, kunci salah PIN, isolasi toko)
-- [ ] produk: tambah/ubah/hapus, aktif/nonaktif, stok ±, kategori ✅ — sisa: foto (tahap 5), aktif/nonaktif massal
+- [x] produk: tambah/ubah/hapus, aktif/nonaktif, stok ±, kategori, foto (dikecilkan di HP, disimpan di DB) — aktif/nonaktif massal sengaja tidak dibuat: tiap produk punya sakelar sendiri
 - [x] kasir: keranjang, diskon %/Rp, pajak, tunai (kembalian)/QRIS/transfer, kunci idempoten, offline (+ persetujuan diskon PIN pemilik, pengaturan pajak/zona, buka aplikasi tanpa internet)
 - [x] riwayat hari ini, batal order (stok kembali), koreksi metode bayar
 - [x] shift: buka (modal), tutup (kas dihitung), rincian modal + tunai − pengeluaran, koreksi (pengeluaran hanya mengurangi laci pencatatnya)
@@ -41,7 +41,7 @@ Uang selalu `BIGINT` rupiah (tanpa desimal). Waktu `timestamptz`, ditampilkan se
 - [x] ekspor CSV (order & item) — unduh backup .db diganti backup Postgres terjadwal di server (tahap 8), karena satu DB berisi banyak toko
 - [x] QRIS dinamis (sama persis dengan laporin), baca foto QRIS statis, QR langsung di lembar Bayar
 - [x] struk (cetak browser, RawBT untuk printer Bluetooth/LAN) — cetak LAN langsung dari server dihapus: server SaaS tidak berada di jaringan warung
-- [ ] menu QR meja + cetak QR meja, pesan antar + status + ongkir
+- [x] menu QR meja + cetak QR meja, pesan antar + status + ongkir (+ QRIS dinamis di HP pelanggan, rem spam per IP & per toko)
 - [ ] bot Telegram: catat masuk/keluar, rekap 20:00, mingguan Senin, stok menipis, backup mingguan, /pin, /kasir
 - [ ] notif keamanan: login owner perangkat baru, rekening/QRIS diubah, tebakan PIN
 

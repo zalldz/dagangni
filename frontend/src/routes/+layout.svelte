@@ -7,7 +7,11 @@
 
 	let { children } = $props();
 
+	// halaman pelanggan (menu & status pesanan) tidak perlu login
+	const publik = $derived(/^\/(pesan|lacak)\//.test(page.url.pathname));
+
 	onMount(() => {
+		if (publik) return;
 		muatMe().then(() => app.me && (kirimAntre(), muatProduk().catch(() => {})));
 		const online = () => { app.online = true; kirimAntre(); };
 		const offline = () => (app.online = false);
@@ -26,7 +30,9 @@
 	const antreSaya = $derived(app.antre.filter((a) => a.pengguna_id === app.me?.pengguna.id).length);
 </script>
 
-{#if !app.siap}
+{#if publik}
+	{@render children()}
+{:else if !app.siap}
 	<div class="muat" aria-busy="true">Memuat…</div>
 {:else if !app.me}
 	<Masuk />

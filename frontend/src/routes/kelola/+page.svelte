@@ -33,6 +33,7 @@
 	let gp = $state('');
 	function bukaProduk(p?: Produk) {
 		gp = '';
+		fotoPesan = '';
 		fp = p
 			? { id: p.id, nama: p.nama, harga: p.harga.toLocaleString('id-ID'), kategori: p.kategori, aktif: p.aktif, stok: p.stok, ubahStok: '' }
 			: { id: 0, nama: '', harga: '', kategori: '', aktif: true, stok: 0, ubahStok: '' };
@@ -55,6 +56,27 @@
 			gp = pesan(err);
 		}
 	}
+	let fotoPesan = $state('');
+	async function unggahFoto(e: Event & { currentTarget: HTMLInputElement }) {
+		const f = e.currentTarget.files?.[0];
+		e.currentTarget.value = '';
+		if (!f) return;
+		fotoPesan = 'Mengunggah…';
+		try {
+			await api(`produk/${fp.id}/foto`, { gambar: await kecilkan(f, 600, 0.8) });
+			fotoPesan = 'Foto tersimpan ✓';
+			await Promise.all([muat(), muatProduk()]);
+		} catch (err) {
+			fotoPesan = pesan(err);
+		}
+	}
+	async function hapusFoto() {
+		await api(`produk/${fp.id}/foto`, { hapus: true });
+		fotoPesan = 'Foto dihapus';
+		await Promise.all([muat(), muatProduk()]);
+	}
+	const fotoSaatIni = $derived(produk.find((p) => p.id === fp.id)?.gambar);
+
 	async function hapusProduk() {
 		if (!confirm(`Hapus "${fp.nama}"? Riwayat penjualan tetap tersimpan.`)) return;
 		try {
@@ -231,6 +253,17 @@
 				</div>
 			</div>
 			<div class="isian"><label for="tr">Rekening untuk transfer</label><input id="tr" bind:value={toko.rekening} maxlength="120" placeholder="mis. BCA 1234567 a.n. Zalld" /></div>
+			<fieldset class="isian">
+				<legend class="label">Pesanan dari pelanggan</legend>
+				<label class="saklar"><input type="checkbox" bind:checked={toko.meja_aktif} /> Pesan dari meja (pelanggan scan QR di meja)</label>
+				<label class="saklar"><input type="checkbox" bind:checked={toko.antar_aktif} /> Pesan antar (lewat link)</label>
+				{#if toko.antar_aktif}
+					<label for="to">Ongkir</label>
+					<input id="to" inputmode="numeric" value={toko.ongkir ? Number(toko.ongkir).toLocaleString('id-ID') : ''} oninput={(e) => (toko.ongkir = angka(e.currentTarget.value))} placeholder="0" />
+					<div class="bantuan">Link pesan antar: <b class="pilih">{location.origin}/pesan/{toko.kode}</b> — bagikan lewat WhatsApp/Instagram.</div>
+				{/if}
+				{#if toko.meja_aktif}<a class="tombol-file" href="/cetak-qr">🖨 Cetak QR untuk meja</a>{/if}
+			</fieldset>
 			<div class="isian"><label for="tp">Pajak (%)</label><input id="tp" inputmode="decimal" bind:value={toko.pajak_persen} /><div class="bantuan">Isi 0 bila tidak memungut pajak.</div></div>
 			<div class="isian"><label for="td">Batas diskon kasir (%)</label><input id="td" inputmode="decimal" bind:value={toko.diskon_maks} /><div class="bantuan">Di atas batas ini kasir perlu PIN pemilik.</div></div>
 			{#if simpanOk}<p class="lencana hijau" role="status">Tersimpan ✓</p>{/if}
@@ -274,6 +307,14 @@
 			<label for="ps">{fp.id ? `Stok sekarang ${fp.stok} — tambah / kurangi` : 'Stok awal'}</label>
 			<input id="ps" inputmode="numeric" bind:value={fp.ubahStok} placeholder={fp.id ? 'mis. 10 atau -2' : '0'} />
 		</div>
+		{#if fp.id}
+			<div class="isian foto-atur">
+				{#if fotoSaatIni}<img src={fotoSaatIni} alt="Foto {fp.nama}" width="72" height="72" />{/if}
+				<label class="tombol-file">📷 {fotoSaatIni ? 'Ganti foto' : 'Tambah foto'}<input type="file" accept="image/*" class="visually-hidden" onchange={unggahFoto} /></label>
+				{#if fotoSaatIni}<button type="button" class="kecil datar" onclick={hapusFoto}>Hapus foto</button>{/if}
+				{#if fotoPesan}<span role="status" class="bantuan">{fotoPesan}</span>{/if}
+			</div>
+		{/if}
 		<label class="saklar"><input type="checkbox" bind:checked={fp.aktif} /> Dijual (tampil di kasir)</label>
 		<div class="galat" role="alert">{gp}</div>
 		<div class="kaki">
@@ -319,6 +360,11 @@
 	.saklar { display: flex; gap: .6rem; align-items: center; min-height: 48px; font-weight: 600; }
 	.saklar input { width: 22px; min-height: 22px; height: 22px; }
 	.penuh { width: 100%; }
+	fieldset { border: 1px solid var(--garis); border-radius: var(--r); padding: .75rem 1rem; }
+	.pilih { user-select: all; word-break: break-all; }
+	.foto-atur { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+	.foto-atur img { border-radius: var(--r); object-fit: cover; }
+	a.tombol-file { text-decoration: none; color: var(--teks); margin-top: .5rem; }
 	.qris-atur { margin-top: 1rem; display: grid; gap: .6rem; justify-items: start; }
 	.tombol-file { display: inline-grid; place-items: center; min-height: 48px; padding: 0 1rem; border-radius: var(--r); border: 1px solid var(--garis); background: var(--kartu); cursor: pointer; margin: 0; }
 	.tombol-file:focus-within { outline: 3px solid var(--aksen); }

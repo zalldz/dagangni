@@ -51,6 +51,7 @@ type inputPesanan struct {
 	Kunci       string     `json:"kunci"`
 	Waktu       *time.Time `json:"waktu"`       // diisi HP untuk transaksi yang dibuat saat offline
 	PinPemilik  string     `json:"pin_pemilik"` // persetujuan diskon kasir di atas batas
+	MasukID     int64      `json:"masuk_id"`    // pesanan pelanggan (meja/antar) yang diselesaikan di kasir
 }
 
 // hitungDiskon: hasil dibulatkan ke rupiah, tidak pernah melebihi subtotal.
@@ -181,7 +182,20 @@ func (s *Server) buatPesanan(ctx context.Context, p Pengguna, d inputPesanan, se
 			disetujui = &setuju
 		}
 		pajak := int64(math.Round(float64(subtotal-diskon) * pajakPersen / 100))
-		total := subtotal - diskon + pajak
+		var ongkir int64
+		if d.MasukID != 0 {
+			var st string
+			if err := tx.QueryRow(ctx, `SELECT ongkir, status FROM pesanan_masuk WHERE id=$1 AND toko_id=$2 FOR UPDATE`, d.MasukID, p.TokoID).Scan(&ongkir, &st); err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return gagal("Pesanan pelanggan tidak ada")
+				}
+				return err
+			}
+			if st != "diproses" && st != "diantar" {
+				return gagal("Pesanan pelanggan sudah %s", st)
+			}
+		}
+		total := subtotal - diskon + pajak + ongkir
 		bayar := total
 		if d.Metode == "tunai" {
 			if d.Bayar < total || d.Bayar > maksUang {
@@ -207,10 +221,15 @@ func (s *Server) buatPesanan(ctx context.Context, p Pengguna, d inputPesanan, se
 		if d.Kunci != "" {
 			kunci = &d.Kunci
 		}
-		if err := tx.QueryRow(ctx, `INSERT INTO pesanan (toko_id, pengguna_id, shift_id, waktu, subtotal, diskon, pajak, total, metode, bayar, kembali, kunci, offline, disetujui)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
-			p.TokoID, p.ID, shiftID, waktu, subtotal, diskon, pajak, total, d.Metode, bayar, bayar-total, kunci, d.Waktu != nil, disetujui).Scan(&pesananID); err != nil {
+		if err := tx.QueryRow(ctx, `INSERT INTO pesanan (toko_id, pengguna_id, shift_id, waktu, subtotal, diskon, pajak, total, metode, bayar, kembali, kunci, offline, disetujui, ongkir)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id`,
+			p.TokoID, p.ID, shiftID, waktu, subtotal, diskon, pajak, total, d.Metode, bayar, bayar-total, kunci, d.Waktu != nil, disetujui, ongkir).Scan(&pesananID); err != nil {
 			return err
+		}
+		if d.MasukID != 0 {
+			if _, err := tx.Exec(ctx, `UPDATE pesanan_masuk SET status='selesai', pesanan_id=$2 WHERE id=$1`, d.MasukID, pesananID); err != nil {
+				return err
+			}
 		}
 		if disetujui != nil {
 			if err := audit(ctx, tx, p, "diskon", fmt.Sprintf("pesanan #%d diskon Rp%d (%.0f%%) disetujui %s", pesananID, diskon, persen, setuju)); err != nil {

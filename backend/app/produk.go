@@ -45,8 +45,10 @@ func idPath(r *http.Request) (int64, error) {
 func (s *Server) produkDaftar(w http.ResponseWriter, r *http.Request) {
 	p := penggunaDari(r)
 	semua := p.Peran == "owner" && r.URL.Query().Get("semua") == "1"
-	rows, err := s.DB.Query(r.Context(), `SELECT id, nama, harga, stok, kategori, aktif, gambar FROM produk
-		WHERE toko_id=$1 AND NOT dihapus AND (aktif OR $2) ORDER BY lower(nama)`, p.TokoID, semua)
+	rows, err := s.DB.Query(r.Context(), `SELECT p.id, p.nama, p.harga, p.stok, p.kategori, p.aktif,
+		CASE WHEN f.produk_id IS NULL THEN NULL ELSE '/api/foto/' || p.id || '?v=' || substr(md5(f.data), 1, 8) END
+		FROM produk p LEFT JOIN produk_foto f ON f.produk_id=p.id
+		WHERE p.toko_id=$1 AND NOT p.dihapus AND (p.aktif OR $2) ORDER BY lower(p.nama)`, p.TokoID, semua)
 	if err != nil {
 		s.salah(w, err)
 		return

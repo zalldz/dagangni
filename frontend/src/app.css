@@ -112,7 +112,7 @@ dialog .kaki > * { flex: 1; }
 /* cetak struk lewat browser: hanya struk yang tercetak */
 #cetak { display: none; }
 @media print {
-	body > :not(#cetak) { display: none !important; }
-	#cetak { display: block; font: 12px/1.3 ui-monospace, monospace; margin: 0; white-space: pre; color: #000; }
+	body.cetak-struk > :not(#cetak) { display: none !important; }
+	body.cetak-struk #cetak { display: block; font: 12px/1.3 ui-monospace, monospace; margin: 0; white-space: pre; color: #000; }
 	@page { margin: 4mm; }
 }

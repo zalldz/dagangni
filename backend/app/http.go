@@ -63,6 +63,16 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/qris.png", s.perlu("", s.qrisPNG))
 	m.HandleFunc("POST /api/toko/qris", s.perlu("owner", s.tokoQRIS))
 
+	m.HandleFunc("GET /api/publik/toko/{kode}/menu", s.menuPublik)
+	m.HandleFunc("POST /api/publik/toko/{kode}/pesan", s.pesanPublik)
+	m.HandleFunc("GET /api/publik/pesanan/{kode}", s.statusPublik)
+	m.HandleFunc("GET /api/publik/pesanan/{kode}/qris.png", s.qrisPublik)
+	m.HandleFunc("GET /api/foto/{id}", s.foto)
+	m.HandleFunc("GET /api/masuk", s.perlu("", s.masukDaftar))
+	m.HandleFunc("POST /api/masuk/{id}", s.perlu("", s.masukUbah))
+	m.HandleFunc("POST /api/produk/{id}/foto", s.perlu("owner", s.fotoSimpan))
+	m.HandleFunc("GET /api/meja/qr.png", s.perlu("owner", s.mejaQR))
+
 	m.HandleFunc("GET /api/toko", s.perlu("owner", s.tokoBaca))
 	m.HandleFunc("POST /api/toko", s.perlu("owner", s.tokoSimpan))
 	m.HandleFunc("GET /api/audit", s.perlu("owner", s.auditDaftar))

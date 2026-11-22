@@ -10,6 +10,8 @@ export async function cetakBrowser(id: number) {
 		document.body.append(el);
 	}
 	el.textContent = teks;
+	document.body.classList.add('cetak-struk'); // hanya struk yang tercetak (halaman lain seperti QR meja tetap normal)
+	addEventListener('afterprint', () => document.body.classList.remove('cetak-struk'), { once: true });
 	print();
 }
 

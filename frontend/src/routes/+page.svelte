@@ -3,6 +3,47 @@
 	import { api, rp, pesan, angka, ambil, simpan } from '$lib/api';
 	import Lembar from '$lib/Lembar.svelte';
 	import { cetakBrowser, cetakRawBT } from '$lib/cetak';
+	import { onMount } from 'svelte';
+	import { jam } from '$lib/api';
+
+	// ---- pesanan dari pelanggan (QR meja / pesan antar) ----
+	let masuk = $state<any[]>([]);
+	let pilihMasuk = $state<any>(null);
+	let lembarMasuk = $state(false);
+	let masukID = $state(0); // pesanan pelanggan yang sedang dibayar di kasir
+	const aktif = $derived(masuk.filter((m) => ['baru', 'diproses', 'diantar'].includes(m.status)));
+	async function muatMasuk() {
+		try {
+			const lama = masuk.filter((m) => m.status === 'baru').length;
+			masuk = (await api('masuk')).masuk;
+			if (masuk.filter((m) => m.status === 'baru').length > lama) navigator.vibrate?.([120, 80, 120]);
+		} catch {
+			/* offline: coba lagi nanti */
+		}
+	}
+	onMount(() => {
+		muatMasuk();
+		const t = setInterval(muatMasuk, 15_000);
+		return () => clearInterval(t);
+	});
+	async function ubahMasuk(status: string) {
+		try {
+			await api(`masuk/${pilihMasuk.id}`, { status });
+			lembarMasuk = false;
+			await muatMasuk();
+		} catch (e) {
+			alert(pesan(e));
+		}
+	}
+	function keKasir(m: any) {
+		const k: Record<number, number> = {};
+		for (const it of m.items) if (app.produk.some((p) => p.id === it.id)) k[it.id] = it.qty;
+		keranjang = k;
+		masukID = m.id;
+		metode = m.bayar;
+		lembarMasuk = false;
+		bukaBayar();
+	}
 
 	// keranjang disimpan di HP: halaman tertutup tidak sengaja, isi tetap ada
 	let keranjang = $state<Record<number, number>>(ambil('dg_keranjang', {}));
@@ -38,7 +79,9 @@
 	);
 	const jumlahItem = $derived(isi.reduce((a, x) => a + x.qty, 0));
 	const subtotal = $derived(isi.reduce((a, x) => a + x.p.harga * x.qty, 0));
-	const h = $derived(hitung(subtotal, diskonTipe, pakaiDiskon ? (diskonTipe === 'persen' ? parseFloat(diskonNilai) || 0 : angka(diskonNilai)) : 0, toko.pajak_persen));
+	const ongkirMasuk = $derived(masukID ? (masuk.find((m) => m.id === masukID)?.ongkir ?? 0) : 0);
+	const h0 = $derived(hitung(subtotal, diskonTipe, pakaiDiskon ? (diskonTipe === 'persen' ? parseFloat(diskonNilai) || 0 : angka(diskonNilai)) : 0, toko.pajak_persen));
+	const h = $derived({ ...h0, total: h0.total + ongkirMasuk });
 	const perluPin = $derived(!owner && h.persen > toko.diskon_maks + 1e-9);
 	const uang = $derived(angka(diterima));
 	const kembali = $derived(uang - h.total);
@@ -77,11 +120,13 @@
 			diskon_nilai: pakaiDiskon ? (diskonTipe === 'persen' ? parseFloat(diskonNilai) || 0 : angka(diskonNilai)) : 0
 		};
 		if (perluPin) body.pin_pemilik = pinPemilik;
+		if (masukID) body.masuk_id = masukID;
 		try {
 			const ringkas = isi.map((x) => `${x.qty}× ${x.p.nama}`).join(', ');
 			const r = await kirimBayar(body, h.total, ringkas);
 			hasil = { ...r, total: r.pesanan?.total ?? h.total, kembali: r.pesanan?.kembali ?? (metode === 'tunai' ? kembali : 0) };
 			keranjang = {};
+			if (masukID) { masukID = 0; muatMasuk(); }
 			pakaiDiskon = false;
 			diskonNilai = '';
 			lembarBayar = false;
@@ -136,6 +181,18 @@
 	<button class="kecil" onclick={() => { galat2 = ''; lembarBelanja = true; }}>Catat belanja</button>
 </div>
 
+{#if aktif.length}
+	<section class="masuk kartu" aria-live="polite">
+		<b>📥 Pesanan masuk ({aktif.length})</b>
+		{#each aktif as m (m.id)}
+			<button class="baris-m" onclick={() => { pilihMasuk = m; lembarMasuk = true; }}>
+				<span class="isi"><b>{m.meja ? `Meja ${m.meja}` : '🛵 Antar'} · {m.nama}</b><span class="redup">{jam(m.waktu)} · {m.items.map((i: any) => `${i.qty}× ${i.nama}`).join(', ')}</span></span>
+				<span class="lencana" class:kuning={m.status === 'baru'} class:hijau={m.status !== 'baru'}>{({ baru: 'Baru', diproses: 'Disiapkan', diantar: 'Diantar' } as any)[m.status]}</span>
+			</button>
+		{/each}
+	</section>
+{/if}
+
 <input type="search" bind:value={cari} placeholder="🔍 Cari produk" aria-label="Cari produk" autocomplete="off" autocorrect="off" spellcheck="false" />
 
 {#if kategori.length > 1}
@@ -160,7 +217,7 @@
 		{@const qty = keranjang[p.id] ?? 0}
 		<li>
 			<button class="produk" class:dipilih={qty} disabled={p.stok <= 0} onclick={() => tambah(p.id)} aria-label="{p.nama}, {rp(p.harga)}{qty ? `, di keranjang ${qty}` : ''}">
-				<span class="ikon" aria-hidden="true">{p.kategori === 'Minuman' ? '🥤' : '🍽️'}</span>
+				{#if p.gambar}<img class="foto" src={p.gambar} alt="" loading="lazy" width="56" height="56" />{:else}<span class="ikon" aria-hidden="true">{p.kategori === 'Minuman' ? '🥤' : '🍽️'}</span>{/if}
 				<span class="nama">{p.nama}</span>
 				<span class="harga">{rp(p.harga)}</span>
 				<span class="stok">
@@ -212,9 +269,10 @@
 		</details>
 
 		<div class="ringkas">
-			{#if h.diskon || h.pajak}<div class="antara"><span>Subtotal</span><span>{rp(subtotal)}</span></div>{/if}
+			{#if h.diskon || h.pajak || ongkirMasuk}<div class="antara"><span>Subtotal</span><span>{rp(subtotal)}</span></div>{/if}
 			{#if h.diskon}<div class="antara"><span>Diskon</span><span>−{rp(h.diskon)}</span></div>{/if}
 			{#if h.pajak}<div class="antara"><span>Pajak {toko.pajak_persen}%</span><span>{rp(h.pajak)}</span></div>{/if}
+			{#if ongkirMasuk}<div class="antara"><span>Ongkir</span><span>{rp(ongkirMasuk)}</span></div>{/if}
 			<div class="antara total"><span>Total</span><span>{rp(h.total)}</span></div>
 		</div>
 
@@ -254,6 +312,31 @@
 		<div class="galat" role="alert">{galat}</div>
 		<button class="utama besar penuh" disabled={sibuk}>{sibuk ? 'Menyimpan…' : `Selesai · ${rp(h.total)}`}</button>
 	</form>
+</Lembar>
+
+<Lembar bind:buka={lembarMasuk} judul={pilihMasuk ? (pilihMasuk.meja ? `Meja ${pilihMasuk.meja}` : 'Pesan antar') : ''}>
+	{#if pilihMasuk}
+		{@const m = pilihMasuk}
+		<div class="tumpuk">
+			<p><b>{m.nama}</b>{#if m.hp} · <a href="tel:{m.hp}">{m.hp}</a>{/if}<br /><span class="redup">{jam(m.waktu)} · bayar {m.bayar.toUpperCase()}</span></p>
+			{#if m.alamat}<p class="kartu-2">📍 {m.alamat}</p>{/if}
+			{#if m.catatan}<p class="kartu-2">📝 {m.catatan}</p>{/if}
+			<div class="ringkas">
+				{#each m.items as it}<div class="antara"><span>{it.qty}× {it.nama}</span><span>{rp(it.qty * it.harga)}</span></div>{/each}
+				{#if m.ongkir}<div class="antara"><span>Ongkir</span><span>{rp(m.ongkir)}</span></div>{/if}
+				<div class="antara total"><span>Total</span><span>{rp(m.total)}</span></div>
+			</div>
+			{#if m.status === 'baru'}
+				<div class="kaki"><button class="bahaya" onclick={() => confirm('Tolak pesanan ini?') && ubahMasuk('batal')}>Tolak</button><button class="utama" onclick={() => ubahMasuk('diproses')}>Terima & siapkan</button></div>
+			{:else}
+				<button class="utama besar penuh" onclick={() => keKasir(m)}>Terima pembayaran di kasir →</button>
+				<div class="kaki">
+					{#if m.status === 'diproses' && !m.meja}<button onclick={() => ubahMasuk('diantar')}>🛵 Sedang diantar</button>{/if}
+					<button class="bahaya" onclick={() => confirm('Batalkan pesanan ini?') && ubahMasuk('batal')}>Batalkan</button>
+				</div>
+			{/if}
+		</div>
+	{/if}
 </Lembar>
 
 <Lembar bind:buka={lembarSelesai} judul={hasil?.antre ? 'Tersimpan di HP' : 'Lunas ✓'}>
@@ -330,6 +413,12 @@
 </Lembar>
 
 <style>
+	.masuk { margin-bottom: .75rem; background: var(--kuning-lembut); display: grid; gap: .4rem; }
+	.baris-m { display: flex; gap: .6rem; align-items: center; text-align: left; width: 100%; font-weight: 400; }
+	.baris-m .isi { flex: 1; min-width: 0; display: grid; }
+	.baris-m .redup { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.kartu-2 { background: var(--kartu-2); padding: .6rem .8rem; border-radius: var(--r); margin: 0; }
+	.produk .foto { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; }
 	.alat { display: flex; gap: .5rem; margin-bottom: .75rem; flex-wrap: wrap; }
 	.chip { display: flex; gap: .4rem; overflow-x: auto; padding: .75rem 0 .25rem; scrollbar-width: none; }
 	.chip button { min-height: 40px; border-radius: 99px; padding: .3rem 1rem; white-space: nowrap; }
