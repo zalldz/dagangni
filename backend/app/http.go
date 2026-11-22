@@ -42,6 +42,13 @@ func penggunaDari(r *http.Request) Pengguna { return r.Context().Value(kunciCtx{
 
 func (s *Server) Handler() http.Handler {
 	m := http.NewServeMux()
+	m.HandleFunc("GET /api/sehat", func(w http.ResponseWriter, r *http.Request) { // untuk pemantauan: server & database hidup
+		if err := s.DB.Ping(r.Context()); err != nil {
+			tulis(w, 503, map[string]string{"status": "database tidak terjangkau"})
+			return
+		}
+		tulis(w, 200, map[string]string{"status": "ok"})
+	})
 	m.HandleFunc("POST /api/daftar", s.daftar)
 	m.HandleFunc("POST /api/login", s.login)
 	m.HandleFunc("POST /api/logout", s.logout)

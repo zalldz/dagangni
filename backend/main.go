@@ -55,6 +55,20 @@ func main() {
 	}
 
 	s := &app.Server{DB: db, Sekarang: time.Now, CookieSecure: os.Getenv("COOKIE_SECURE") == "1", Web: web.Handler()}
+	go func() { // bersih-bersih tiap jam: sesi & kode yang sudah kedaluwarsa
+		t := time.NewTicker(time.Hour)
+		defer t.Stop()
+		for {
+			_, _ = db.Exec(ctx, `DELETE FROM sesi WHERE kedaluwarsa < now()`)
+			_, _ = db.Exec(ctx, `DELETE FROM telegram_kode WHERE kedaluwarsa < now()`)
+			_, _ = db.Exec(ctx, `DELETE FROM login_gagal WHERE reset < now()`)
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+		}
+	}()
 	if tok := os.Getenv("TELEGRAM_TOKEN"); tok != "" {
 		s.Bot = app.BaruTelegram(tok, s)
 		s.Notif = s.Bot.KabariToko
