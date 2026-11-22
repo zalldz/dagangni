@@ -24,6 +24,7 @@ type Server struct {
 	Notif        func(tokoID int64, teks string) // kabar ke pemilik (Telegram, tahap 6); nil = diam
 	Web          http.Handler                    // tampilan (frontend yang dibundel); nil = hanya API
 	Bot          *Telegram                       // nil = Telegram tidak aktif
+	KodeLaporin  string                          // kode toko hasil impor laporin: alamat lama /pos/... diarahkan ke sini
 }
 
 // Pengguna yang sedang login, dipasang oleh perlu().
@@ -102,6 +103,9 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		tulis(w, 404, map[string]string{"error": "Tidak ditemukan"})
 	})
+	if s.KodeLaporin != "" {
+		s.pasangAlamatLama(m, s.KodeLaporin)
+	}
 	if s.Web != nil {
 		m.Handle("/", s.Web)
 	}

@@ -6,3 +6,4 @@ frontend/.svelte-kit/
 backend/web/dist/*
 !backend/web/dist/.keep
 backup/
+.env.*

@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -113,5 +116,36 @@ func TestImporLaporin(t *testing.T) {
 	v := o.wajib(200, "/api/pesanan", map[string]any{"items": []any{map[string]any{"id": pr[0].(map[string]any)["id"], "qty": 1}}, "metode": "tunai", "bayar": 99999, "kunci": "abc12345"})
 	if angka(v["total"]) != 24000 {
 		t.Fatal(v)
+	}
+}
+
+func TestAlamatLamaLaporin(t *testing.T) {
+	srv, _, _ := siap(t)
+	srv.KodeLaporin = "jajanan-mama-ali"
+	hs := httptest.NewServer(srv.Handler())
+	defer hs.Close()
+	c := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	for asal, tujuan := range map[string]string{
+		"/pos/":               "/",
+		"/pos":                "/",
+		"/pos/meja/3":         "/pesan/jajanan-mama-ali?meja=3",
+		"/pos/meja/abc":       "/pesan/jajanan-mama-ali",
+		"/pos/antar":          "/pesan/jajanan-mama-ali",
+		"/pos/pesanan/AB12CD": "/lacak/jajanan-mama-ali-ab12cd",
+		"/pos/api/me":         "/",
+	} {
+		res, err := c.Get(hs.URL + asal)
+		if err != nil || res.StatusCode != 302 || res.Header.Get("Location") != tujuan {
+			t.Fatalf("%s → %v %v (harus %s)", asal, res.StatusCode, res.Header.Get("Location"), tujuan)
+		}
+	}
+	res, _ := c.Get(hs.URL + "/pos/sw.js")
+	b, _ := io.ReadAll(res.Body)
+	if res.Header.Get("Content-Type") != "text/javascript" || !strings.Contains(string(b), "unregister") {
+		t.Fatal("service worker pembersih", res.Header)
+	}
+	// API Dagangni tetap normal
+	if res, _ := c.Get(hs.URL + "/api/sehat"); res.StatusCode != 200 {
+		t.Fatal(res.StatusCode)
 	}
 }

@@ -54,7 +54,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	s := &app.Server{DB: db, Sekarang: time.Now, CookieSecure: os.Getenv("COOKIE_SECURE") == "1", Web: web.Handler()}
+	s := &app.Server{DB: db, Sekarang: time.Now, CookieSecure: os.Getenv("COOKIE_SECURE") == "1", Web: web.Handler(), KodeLaporin: os.Getenv("LAPORIN_KODE")}
 	go func() { // bersih-bersih tiap jam: sesi & kode yang sudah kedaluwarsa
 		t := time.NewTicker(time.Hour)
 		defer t.Stop()
