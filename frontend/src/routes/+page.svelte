@@ -2,6 +2,7 @@
 	import { app, bayar as kirimBayar, hitung, muatMe, muatProduk } from '$lib/app.svelte';
 	import { api, rp, pesan, angka, ambil, simpan } from '$lib/api';
 	import Lembar from '$lib/Lembar.svelte';
+	import { cetakBrowser, cetakRawBT } from '$lib/cetak';
 
 	// keranjang disimpan di HP: halaman tertutup tidak sengaja, isi tetap ada
 	let keranjang = $state<Record<number, number>>(ambil('dg_keranjang', {}));
@@ -236,8 +237,18 @@
 					<p class="kembali" class:kurang={kembali < 0} aria-live="polite">{kembali < 0 ? `Kurang ${rp(-kembali)}` : `Kembalian ${rp(kembali)}`}</p>
 				{/if}
 			</div>
+		{:else if metode === 'qris' && toko.ada_qris && app.online}
+			<figure class="qris">
+				<img src="/api/qris.png?nominal={h.total}" alt="QRIS pembayaran {rp(h.total)}" width="260" height="260" />
+				<figcaption>Minta pelanggan scan. Nominal <b>{rp(h.total)}</b> sudah terisi. Tekan Selesai setelah pembayaran masuk.</figcaption>
+			</figure>
 		{:else}
-			<p class="redup">Pastikan pembayaran {metode === 'qris' ? 'QRIS' : 'transfer'} sudah masuk sebelum menekan Selesai.</p>
+			<p class="redup">
+				{#if metode === 'qris' && !toko.ada_qris}QRIS toko belum diatur{owner ? ' (Kelola → Toko)' : ''}. Pakai QRIS cetak di meja.
+				{:else if metode === 'qris'}Sedang offline: pakai QRIS cetak di meja, pelanggan mengetik nominal {rp(h.total)}.
+				{:else}Transfer ke: <b>{toko.rekening || 'rekening toko'}</b>.{/if}
+				Pastikan pembayaran sudah masuk sebelum menekan Selesai.
+			</p>
 		{/if}
 
 		<div class="galat" role="alert">{galat}</div>
@@ -251,6 +262,12 @@
 			<div class="angka-besar">{rp(hasil.total)}</div>
 			{#if hasil.kembali > 0}<p class="kembali besar">Kembalian {rp(hasil.kembali)}</p>{/if}
 			{#if hasil.antre}<p class="lencana kuning">Sedang offline. Transaksi dikirim otomatis begitu internet kembali.</p>{/if}
+			{#if hasil.pesanan}
+				<div class="baris cetak">
+					<button class="isi" onclick={() => cetakBrowser(hasil!.pesanan.id).catch((e) => alert(pesan(e)))}>🖨 Cetak struk</button>
+					<button class="isi" onclick={() => cetakRawBT(hasil!.pesanan.id).catch((e) => alert(pesan(e)))}>Printer Bluetooth</button>
+				</div>
+			{/if}
 			<button class="utama besar penuh" onclick={() => (lembarSelesai = false)}>Transaksi baru</button>
 		</div>
 	{/if}
@@ -356,6 +373,9 @@
 	.kembali.kurang { color: var(--merah); }
 	.kembali.besar { font-size: 1.6rem; }
 	.selesai { text-align: center; }
+	.qris { margin: 0; text-align: center; background: #fff; color: #222; border-radius: var(--r); padding: .75rem; }
+	.qris img { width: min(260px, 70vw); height: auto; image-rendering: pixelated; }
+	.qris figcaption { font-size: .9rem; }
 	.merah { color: var(--merah); }
 	.hijau { color: var(--hijau); }
 </style>

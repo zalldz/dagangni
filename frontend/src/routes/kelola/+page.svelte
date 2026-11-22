@@ -3,6 +3,7 @@
 	import { app, muatMe, muatProduk, type Produk, type Shift } from '$lib/app.svelte';
 	import { api, rp, pesan, angka, tanggalJam } from '$lib/api';
 	import Lembar from '$lib/Lembar.svelte';
+	import { kecilkan } from '$lib/cetak';
 
 	let tab = $state('produk');
 	let galat = $state('');
@@ -123,7 +124,7 @@
 		galat = '';
 		simpanOk = false;
 		try {
-			await api('toko', { nama: toko.nama, zona: toko.zona, pajak_persen: +toko.pajak_persen || 0, diskon_maks: +toko.diskon_maks || 0 });
+			await api('toko', { ...toko, pajak_persen: +toko.pajak_persen || 0, diskon_maks: +toko.diskon_maks || 0, lebar_struk: +toko.lebar_struk, ongkir: angka(toko.ongkir) });
 			simpanOk = true;
 			await muatMe();
 		} catch (err) {
@@ -131,6 +132,28 @@
 		}
 	}
 	const rupiahKetik = (v: string) => (angka(v) ? angka(v).toLocaleString('id-ID') : '');
+
+	let qrisPesan = $state('');
+	async function unggahQRIS(e: Event & { currentTarget: HTMLInputElement }) {
+		const f = e.currentTarget.files?.[0];
+		e.currentTarget.value = '';
+		if (!f) return;
+		qrisPesan = 'Membaca QRIS…';
+		try {
+			await api('toko/qris', { gambar: await kecilkan(f, 1400, 0.92) });
+			qrisPesan = 'QRIS tersimpan ✓ Kasir sekarang bisa menampilkan QR dengan nominal otomatis.';
+			toko = await api('toko');
+			await muatMe();
+		} catch (err) {
+			qrisPesan = pesan(err);
+		}
+	}
+	async function hapusQRIS() {
+		if (!confirm('Hapus QRIS toko?')) return;
+		await api('toko/qris', { hapus: true });
+		toko = await api('toko');
+		await muatMe();
+	}
 </script>
 
 {#if app.me?.pengguna.peran !== 'owner'}
@@ -198,11 +221,35 @@
 				</select>
 				<div class="bantuan">Menentukan kapan tutup buku harian.</div>
 			</div>
+			<div class="isian"><label for="ta">Alamat (tampil di struk)</label><input id="ta" bind:value={toko.alamat} maxlength="120" /></div>
+			<div class="isian"><label for="tf">Catatan bawah struk</label><input id="tf" bind:value={toko.footer} maxlength="80" /></div>
+			<div class="isian">
+				<span class="label">Kertas printer</span>
+				<div class="segmen" role="radiogroup" aria-label="Kertas printer">
+					<label><input type="radio" bind:group={toko.lebar_struk} value={32} /><span>58 mm (kecil)</span></label>
+					<label><input type="radio" bind:group={toko.lebar_struk} value={48} /><span>80 mm (besar)</span></label>
+				</div>
+			</div>
+			<div class="isian"><label for="tr">Rekening untuk transfer</label><input id="tr" bind:value={toko.rekening} maxlength="120" placeholder="mis. BCA 1234567 a.n. Zalld" /></div>
 			<div class="isian"><label for="tp">Pajak (%)</label><input id="tp" inputmode="decimal" bind:value={toko.pajak_persen} /><div class="bantuan">Isi 0 bila tidak memungut pajak.</div></div>
 			<div class="isian"><label for="td">Batas diskon kasir (%)</label><input id="td" inputmode="decimal" bind:value={toko.diskon_maks} /><div class="bantuan">Di atas batas ini kasir perlu PIN pemilik.</div></div>
 			{#if simpanOk}<p class="lencana hijau" role="status">Tersimpan ✓</p>{/if}
 			<button class="utama">Simpan</button>
 		</form>
+		<section class="kartu qris-atur">
+			<h3>QRIS toko</h3>
+			{#if toko.ada_qris}
+				<p><span class="lencana hijau">Aktif ✓</span> Saat kasir memilih QRIS, QR dengan nominal otomatis muncul di layar.</p>
+			{:else}
+				<p class="redup">Foto stiker/kertas QRIS toko kamu (dari bank/e-wallet). Setelah itu pelanggan tidak perlu mengetik nominal.</p>
+			{/if}
+			<label class="tombol-file">
+				📷 {toko.ada_qris ? 'Ganti foto QRIS' : 'Foto / pilih gambar QRIS'}
+				<input type="file" accept="image/*" class="visually-hidden" onchange={unggahQRIS} />
+			</label>
+			{#if toko.ada_qris}<button class="bahaya kecil" onclick={hapusQRIS}>Hapus QRIS</button>{/if}
+			{#if qrisPesan}<p role="status">{qrisPesan}</p>{/if}
+		</section>
 	{:else if tab === 'audit'}
 		<h2>Riwayat perubahan</h2>
 		{#each audit as a}
@@ -272,4 +319,7 @@
 	.saklar { display: flex; gap: .6rem; align-items: center; min-height: 48px; font-weight: 600; }
 	.saklar input { width: 22px; min-height: 22px; height: 22px; }
 	.penuh { width: 100%; }
+	.qris-atur { margin-top: 1rem; display: grid; gap: .6rem; justify-items: start; }
+	.tombol-file { display: inline-grid; place-items: center; min-height: 48px; padding: 0 1rem; border-radius: var(--r); border: 1px solid var(--garis); background: var(--kartu); cursor: pointer; margin: 0; }
+	.tombol-file:focus-within { outline: 3px solid var(--aksen); }
 </style>

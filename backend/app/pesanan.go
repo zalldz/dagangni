@@ -31,6 +31,7 @@ type Pesanan struct {
 	Metode   string    `json:"metode"`
 	Bayar    int64     `json:"bayar"`
 	Kembali  int64     `json:"kembali"`
+	Ongkir   int64     `json:"ongkir"`
 	Status   string    `json:"status"`
 	Offline  bool      `json:"offline"`
 	// nama pemilik yang menyetujui diskon kasir di atas batas
@@ -236,9 +237,9 @@ func (s *Server) buatPesanan(ctx context.Context, p Pengguna, d inputPesanan, se
 
 func (s *Server) ambilPesanan(ctx context.Context, tokoID, id int64) (*Pesanan, error) {
 	var o Pesanan
-	err := s.DB.QueryRow(ctx, `SELECT o.id, o.waktu, u.nama, o.subtotal, o.diskon, o.pajak, o.total, o.metode, o.bayar, o.kembali, o.status, o.offline, o.disetujui
+	err := s.DB.QueryRow(ctx, `SELECT o.id, o.waktu, u.nama, o.subtotal, o.diskon, o.pajak, o.total, o.metode, o.bayar, o.kembali, o.status, o.offline, o.disetujui, o.ongkir
 		FROM pesanan o JOIN pengguna u ON u.id=o.pengguna_id WHERE o.id=$1 AND o.toko_id=$2`, id, tokoID).
-		Scan(&o.ID, &o.Waktu, &o.Kasir, &o.Subtotal, &o.Diskon, &o.Pajak, &o.Total, &o.Metode, &o.Bayar, &o.Kembali, &o.Status, &o.Offline, &o.Disetujui)
+		Scan(&o.ID, &o.Waktu, &o.Kasir, &o.Subtotal, &o.Diskon, &o.Pajak, &o.Total, &o.Metode, &o.Bayar, &o.Kembali, &o.Status, &o.Offline, &o.Disetujui, &o.Ongkir)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, gagal("Pesanan tidak ada")
 	}
@@ -256,7 +257,7 @@ func (s *Server) ambilPesanan(ctx context.Context, tokoID, id int64) (*Pesanan, 
 // pesananDaftar: transaksi hari ini (zona toko). Kasir hanya melihat miliknya.
 func (s *Server) pesananDaftar(w http.ResponseWriter, r *http.Request) {
 	p := penggunaDari(r)
-	rows, err := s.DB.Query(r.Context(), `SELECT o.id, o.waktu, u.nama, o.subtotal, o.diskon, o.pajak, o.total, o.metode, o.bayar, o.kembali, o.status, o.offline, o.disetujui
+	rows, err := s.DB.Query(r.Context(), `SELECT o.id, o.waktu, u.nama, o.subtotal, o.diskon, o.pajak, o.total, o.metode, o.bayar, o.kembali, o.status, o.offline, o.disetujui, o.ongkir
 		FROM pesanan o JOIN pengguna u ON u.id=o.pengguna_id JOIN toko t ON t.id=o.toko_id
 		WHERE o.toko_id=$1 AND (o.waktu AT TIME ZONE t.zona)::date = ($2::timestamptz AT TIME ZONE t.zona)::date
 		  AND ($3 OR o.pengguna_id=$4) ORDER BY o.id DESC`, p.TokoID, s.Sekarang(), p.Peran == "owner", p.ID)
@@ -266,7 +267,7 @@ func (s *Server) pesananDaftar(w http.ResponseWriter, r *http.Request) {
 	}
 	daftar, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Pesanan, error) {
 		var o Pesanan
-		err := row.Scan(&o.ID, &o.Waktu, &o.Kasir, &o.Subtotal, &o.Diskon, &o.Pajak, &o.Total, &o.Metode, &o.Bayar, &o.Kembali, &o.Status, &o.Offline, &o.Disetujui)
+		err := row.Scan(&o.ID, &o.Waktu, &o.Kasir, &o.Subtotal, &o.Diskon, &o.Pajak, &o.Total, &o.Metode, &o.Bayar, &o.Kembali, &o.Status, &o.Offline, &o.Disetujui, &o.Ongkir)
 		return o, err
 	})
 	if err != nil {

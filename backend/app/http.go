@@ -58,6 +58,10 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/pesanan", s.perlu("", s.pesananDaftar))
 	m.HandleFunc("POST /api/pesanan/{id}/batal", s.perlu("owner", s.pesananBatal))
 	m.HandleFunc("POST /api/pesanan/{id}/metode", s.perlu("owner", s.pesananMetode))
+	m.HandleFunc("GET /api/pesanan/{id}/struk", s.perlu("", s.struk))
+	m.HandleFunc("GET /api/pesanan/{id}/struk.bin", s.perlu("", s.strukBin))
+	m.HandleFunc("GET /api/qris.png", s.perlu("", s.qrisPNG))
+	m.HandleFunc("POST /api/toko/qris", s.perlu("owner", s.tokoQRIS))
 
 	m.HandleFunc("GET /api/toko", s.perlu("owner", s.tokoBaca))
 	m.HandleFunc("POST /api/toko", s.perlu("owner", s.tokoSimpan))
@@ -97,7 +101,7 @@ func (s *Server) header(h http.Handler) http.Handler {
 				tulis(w, 415, map[string]string{"error": "Harus JSON"})
 				return
 			}
-			r.Body = http.MaxBytesReader(w, r.Body, 256<<10)
+			r.Body = http.MaxBytesReader(w, r.Body, 2<<20) // cukup untuk foto produk/QRIS yang sudah dikecilkan di HP
 		}
 		h.ServeHTTP(w, r)
 	})

@@ -3,7 +3,7 @@
 import { api, ambil, simpan, GagalApi, Offline } from './api';
 
 export type Pengguna = { id: number; toko_id: number; nama: string; peran: 'owner' | 'kasir'; kode_toko: string; nama_toko: string };
-export type Toko = { nama: string; kode: string; zona: string; pajak_persen: number; diskon_maks: number };
+export type Toko = { nama: string; kode: string; zona: string; pajak_persen: number; diskon_maks: number; alamat: string; footer: string; lebar_struk: number; rekening: string; antar_aktif: boolean; ongkir: number; meja_aktif: boolean; ada_qris: boolean };
 export type Shift = { id: number; kasir: string; buka: string; tutup: string | null; modal: number; tunai: number; masuk: number; keluar: number; kas_sistem: number; kas_hitung: number | null; selisih: number | null };
 export type Produk = { id: number; nama: string; harga: number; stok: number; kategori: 'Makanan' | 'Minuman'; aktif: boolean; gambar: string | null };
 

@@ -3,6 +3,7 @@
 	import { app, hapusGagal, kirimAntre } from '$lib/app.svelte';
 	import { api, rp, pesan, jam, tanggalJam, Offline } from '$lib/api';
 	import Lembar from '$lib/Lembar.svelte';
+	import { cetakBrowser, cetakRawBT } from '$lib/cetak';
 
 	let daftar = $state<any[]>([]);
 	let galat = $state('');
@@ -96,6 +97,10 @@
 				{#if pilih.pajak}<div class="antara"><span>Pajak</span><span>{rp(pilih.pajak)}</span></div>{/if}
 				<div class="antara"><b>Total</b><b>{rp(pilih.total)}</b></div>
 				{#if pilih.metode === 'tunai'}<div class="antara redup"><span>Diterima / kembali</span><span>{rp(pilih.bayar)} / {rp(pilih.kembali)}</span></div>{/if}
+			</div>
+			<div class="baris">
+				<button class="isi" onclick={() => cetakBrowser(pilih.id).catch((e) => (galat = pesan(e)))}>🖨 Cetak struk</button>
+				<button class="isi" onclick={() => cetakRawBT(pilih.id).catch((e) => (galat = pesan(e)))}>Printer Bluetooth</button>
 			</div>
 			{#if owner && pilih.status === 'selesai'}
 				<div>

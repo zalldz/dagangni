@@ -24,7 +24,7 @@ Uang selalu `BIGINT` rupiah (tanpa desimal). Waktu `timestamptz`, ditampilkan se
 1. ✅ **Fondasi backend** (2026-11-22) — skema DB multi-toko, daftar toko, login/sesi, produk + kategori + stok, checkout idempoten, riwayat, batal. Tes integrasi ke Postgres sungguhan, termasuk tes isolasi antar toko.
 2. ✅ **Uang & laporan** (2026-11-22) — shift (modal, kas sistem, koreksi), catatan uang manual, laporan harian/rentang, audit log, ekspor CSV, diskon + batas diskon kasir + persetujuan PIN owner, pajak.
 3. ✅ **Frontend kasir** (2026-11-22) — SvelteKit PWA: kasir, riwayat, admin; offline-first + antrean sinkron.
-4. **Pembayaran & struk** — QRIS dinamis dari QRIS statis toko, struk teks/ESC-POS, printer LAN, RawBT/Bluetooth.
+4. ✅ **Pembayaran & struk** (2026-11-22) — QRIS dinamis dari QRIS statis toko, struk teks/ESC-POS, printer LAN, RawBT/Bluetooth.
 5. **Pelanggan** — menu QR per meja, pesan antar (status, ongkir, QR pembayaran), foto produk.
 6. **Telegram** — bot per toko: catat uang, rekap harian/mingguan + grafik, stok menipis, backup, notif keamanan.
 7. **Pindah dari laporin** — skrip impor `laporin.db` ke satu toko, uji paralel, lalu matikan laporin.
@@ -39,8 +39,8 @@ Uang selalu `BIGINT` rupiah (tanpa desimal). Waktu `timestamptz`, ditampilkan se
 - [x] laporan 1/7/30 hari, per metode, per kasir, terlaris, stok menipis, pengeluaran (+ per hari, rentang tanggal, zona toko)
 - [x] catatan uang manual + hapus, audit log
 - [x] ekspor CSV (order & item) — unduh backup .db diganti backup Postgres terjadwal di server (tahap 8), karena satu DB berisi banyak toko
-- [ ] QRIS dinamis, baca gambar QRIS statis
-- [ ] struk (cetak browser, RawBT, printer LAN ESC/POS)
+- [x] QRIS dinamis (sama persis dengan laporin), baca foto QRIS statis, QR langsung di lembar Bayar
+- [x] struk (cetak browser, RawBT untuk printer Bluetooth/LAN) — cetak LAN langsung dari server dihapus: server SaaS tidak berada di jaringan warung
 - [ ] menu QR meja + cetak QR meja, pesan antar + status + ongkir
 - [ ] bot Telegram: catat masuk/keluar, rekap 20:00, mingguan Senin, stok menipis, backup mingguan, /pin, /kasir
 - [ ] notif keamanan: login owner perangkat baru, rekening/QRIS diubah, tebakan PIN
