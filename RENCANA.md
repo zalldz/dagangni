@@ -1,0 +1,55 @@
+# Dagangni — rencana
+
+Aplikasi kasir untuk warung, satu layanan untuk banyak toko. Penerus laporin (Python), setara fitur penuh.
+Pegangan utama: **dipakai orang awam** — ringan, langsung jalan, tanpa aturan tersembunyi, tetap jualan saat internet mati.
+
+## Arsitektur
+
+| Lapisan | Pilihan | Alasan singkat |
+|---|---|---|
+| Backend | Go (stdlib `net/http`, pgx) | satu binary, RAM kecil, sederhana dirawat |
+| Database | PostgreSQL 16 | banyak toko, data tiap toko terpisah (`toko_id` di setiap tabel) |
+| Frontend | SvelteKit (TypeScript) → PWA, nanti Capacitor (APK) | ringan di HP murah, offline, printer Bluetooth |
+| Offline | transaksi disimpan di HP (IndexedDB) + kunci idempoten → sinkron | kasir tidak macet saat sinyal hilang |
+
+Uang selalu `BIGINT` rupiah (tanpa desimal). Waktu `timestamptz`, ditampilkan sesuai zona toko (WIB/WITA/WIT).
+
+## Login (orang awam)
+- Daftar toko: nama toko, nama pemilik, PIN 6 angka → dapat **kode toko** (mis. `bakso-pakbudi`).
+- Login: kode toko + nama + PIN. HP mengingat kode toko, jadi kasir cukup pilih nama + PIN.
+- Sesi disimpan di server (bisa dicabut), cookie HttpOnly/Secure/SameSite.
+- Batas salah PIN: per IP 5/5 menit, per akun 10/5 menit dan 20/24 jam; HP yang pernah login dikecualikan (anti-kunci-paksa). Notif Telegram saat ada tebakan.
+
+## Tahap
+1. ✅ **Fondasi backend** (2026-11-22) — skema DB multi-toko, daftar toko, login/sesi, produk + kategori + stok, checkout idempoten, riwayat, batal. Tes integrasi ke Postgres sungguhan, termasuk tes isolasi antar toko.
+2. **Uang & laporan** — shift (modal, kas sistem, koreksi), catatan uang manual, laporan harian/rentang, audit log, ekspor CSV, diskon + batas diskon kasir + persetujuan PIN owner, pajak.
+3. **Frontend kasir** — SvelteKit PWA: kasir, riwayat, admin; offline-first + antrean sinkron.
+4. **Pembayaran & struk** — QRIS dinamis dari QRIS statis toko, struk teks/ESC-POS, printer LAN, RawBT/Bluetooth.
+5. **Pelanggan** — menu QR per meja, pesan antar (status, ongkir, QR pembayaran), foto produk.
+6. **Telegram** — bot per toko: catat uang, rekap harian/mingguan + grafik, stok menipis, backup, notif keamanan.
+7. **Pindah dari laporin** — skrip impor `laporin.db` ke satu toko, uji paralel, lalu matikan laporin.
+8. **Produksi** — deploy (systemd/PM2 + cloudflared), backup Postgres terjadwal, pemantauan.
+
+## Paritas fitur laporin (centang saat selesai)
+- [x] login PIN owner/kasir, ganti PIN = semua sesi keluar, nonaktifkan kasir (+ daftar toko, kunci salah PIN, isolasi toko)
+- [ ] produk: tambah/ubah/hapus, aktif/nonaktif (satuan & massal), stok ±, foto, kategori Makanan/Minuman
+- [ ] kasir: keranjang, diskon %/Rp, pajak, tunai (kembalian)/QRIS/transfer, kunci idempoten, offline
+- [ ] riwayat hari ini, batal order (stok kembali), koreksi metode bayar
+- [ ] shift: buka (modal), tutup (kas dihitung), rincian modal + tunai − pengeluaran, koreksi
+- [ ] laporan 1/7/30 hari, per metode, per kasir, terlaris, stok menipis, pengeluaran
+- [ ] catatan uang manual + hapus, audit log
+- [ ] ekspor CSV (order & item), unduh backup
+- [ ] QRIS dinamis, baca gambar QRIS statis
+- [ ] struk (cetak browser, RawBT, printer LAN ESC/POS)
+- [ ] menu QR meja + cetak QR meja, pesan antar + status + ongkir
+- [ ] bot Telegram: catat masuk/keluar, rekap 20:00, mingguan Senin, stok menipis, backup mingguan, /pin, /kasir
+- [ ] notif keamanan: login owner perangkat baru, rekening/QRIS diubah, tebakan PIN
+
+## Menjalankan (pengembang)
+```
+docker compose up -d                      # Postgres di 127.0.0.1:5433 (password di .env)
+cd backend
+DATABASE_URL=postgres://dagangni:<DB_PASSWORD>@127.0.0.1:5433/dagangni go run .        # http://127.0.0.1:8099
+TEST_DATABASE_URL=postgres://dagangni:<DB_PASSWORD>@127.0.0.1:5433/dagangni_tes go test ./...
+```
+Go 1.22 di server ini: pakai `GOTOOLCHAIN=local`; dependensi dipatok ke versi yang cocok (pgx v5.7.2, x/crypto v0.31.0).

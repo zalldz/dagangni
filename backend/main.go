@@ -1,0 +1,57 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"dagangni/app"
+)
+
+func env(k, def string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	return def
+}
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	db, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		slog.Error("DATABASE_URL tidak valid", "err", err)
+		os.Exit(1)
+	}
+	defer db.Close()
+	if err := app.Migrasi(ctx, db); err != nil {
+		slog.Error("migrasi gagal", "err", err)
+		os.Exit(1)
+	}
+
+	s := &app.Server{DB: db, Sekarang: time.Now, CookieSecure: os.Getenv("COOKIE_SECURE") == "1"}
+	// loopback: akses publik hanya lewat tunnel HTTPS (cloudflared)
+	addr := net.JoinHostPort(env("HOST", "127.0.0.1"), env("PORT", "8099"))
+	srv := &http.Server{Addr: addr, Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 120 * time.Second}
+	go func() {
+		<-ctx.Done()
+		c, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(c) // selesaikan request yang sedang jalan
+	}()
+	slog.Info("dagangni jalan", "addr", addr)
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		slog.Error("server berhenti", "err", err)
+		os.Exit(1)
+	}
+}

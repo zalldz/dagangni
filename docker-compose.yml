@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: dagangni-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dagangni
+      POSTGRES_USER: dagangni
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di .env}
+    ports:
+      - "127.0.0.1:5433:5432"  # hanya dari server ini
+    volumes:
+      - ./data/pg:/var/lib/postgresql/data
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=30"]
+    mem_limit: 256m
