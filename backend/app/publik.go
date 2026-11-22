@@ -63,7 +63,7 @@ func scanMasuk(row interface{ Scan(...any) error }, pajak float64) (PesananMasuk
 
 func (s *Server) tokoDariKode(ctx context.Context, kode string) (int64, Toko, error) {
 	var id int64
-	row := s.DB.QueryRow(ctx, `SELECT id, `+kolomToko+` FROM toko WHERE kode=$1`, strings.ToLower(kode))
+	row := s.DB.QueryRow(ctx, `SELECT id, `+kolomToko+` FROM toko WHERE kode=$1 AND aktif`, strings.ToLower(kode)) // toko dibekukan: menu tidak tampil
 	var t Toko
 	err := row.Scan(&id, &t.Nama, &t.Kode, &t.Zona, &t.PajakPersen, &t.DiskonMaks, &t.Alamat, &t.Footer, &t.LebarStruk, &t.Rekening, &t.AntarAktif, &t.Ongkir, &t.MejaAktif, &t.QRIS)
 	t.AdaQRIS = t.QRIS != ""

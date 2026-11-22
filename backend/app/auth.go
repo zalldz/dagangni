@@ -242,7 +242,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		Hash, Peran string
 	}
 	err := s.DB.QueryRow(ctx, `SELECT u.id, u.toko_id, u.pin_hash, u.peran FROM pengguna u JOIN toko t ON t.id=u.toko_id
-		WHERE t.kode=$1 AND lower(u.nama)=lower($2) AND u.aktif`, kode, nama).Scan(&u.ID, &u.TokoID, &u.Hash, &u.Peran)
+		WHERE t.kode=$1 AND lower(u.nama)=lower($2) AND u.aktif AND t.aktif`, kode, nama).Scan(&u.ID, &u.TokoID, &u.Hash, &u.Peran)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		s.salah(w, err)
 		return

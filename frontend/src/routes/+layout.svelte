@@ -8,7 +8,7 @@
 	let { children } = $props();
 
 	// halaman pelanggan (menu & status pesanan) tidak perlu login
-	const publik = $derived(/^\/(pesan|lacak)\//.test(page.url.pathname));
+	const publik = $derived(/^\/(pesan|lacak|super)(\/|$)/.test(page.url.pathname)); // super: login sendiri
 
 	onMount(() => {
 		if (publik) return;

@@ -50,6 +50,16 @@ func (s *Server) Handler() http.Handler {
 		}
 		tulis(w, 200, map[string]string{"status": "ok"})
 	})
+	m.HandleFunc("GET /api/super/siapkan", s.superSiapkanInfo)
+	m.HandleFunc("POST /api/super/siapkan", s.superSiapkan)
+	m.HandleFunc("POST /api/super/masuk", s.superMasuk)
+	m.HandleFunc("POST /api/super/keluar", s.superKeluar)
+	m.HandleFunc("GET /api/super/aku", s.perluSuper(s.superAku))
+	m.HandleFunc("GET /api/super/toko", s.perluSuper(s.superToko))
+	m.HandleFunc("GET /api/super/toko/{id}/pengguna", s.perluSuper(s.superPengguna))
+	m.HandleFunc("POST /api/super/toko/{id}", s.perluSuper(s.superTokoAksi))
+	m.HandleFunc("POST /api/super/pengguna/{id}", s.perluSuper(s.superPenggunaAksi))
+	m.HandleFunc("GET /api/super/audit", s.perluSuper(s.superAudit))
 	m.HandleFunc("POST /api/daftar", s.daftar)
 	m.HandleFunc("POST /api/login", s.login)
 	m.HandleFunc("POST /api/logout", s.logout)
@@ -146,7 +156,7 @@ func (s *Server) perlu(peran string, f http.HandlerFunc) http.HandlerFunc {
 		// sesi berlaku hanya bila pengguna masih aktif; sesi diperpanjang (geser) setiap dipakai
 		err = s.DB.QueryRow(r.Context(), `
 			UPDATE sesi SET kedaluwarsa = $2 FROM pengguna u JOIN toko t ON t.id = u.toko_id
-			WHERE sesi.token_hash = $1 AND sesi.kedaluwarsa > now() AND u.id = sesi.pengguna_id AND u.aktif
+			WHERE sesi.token_hash = $1 AND sesi.kedaluwarsa > now() AND u.id = sesi.pengguna_id AND u.aktif AND t.aktif
 			RETURNING u.id, u.toko_id, u.nama, u.peran, t.kode, t.nama`, h[:], s.Sekarang().Add(umurSesi)).
 			Scan(&p.ID, &p.TokoID, &p.Nama, &p.Peran, &p.KodeToko, &p.NamaToko)
 		if errors.Is(err, pgx.ErrNoRows) {

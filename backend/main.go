@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -40,6 +41,16 @@ func main() {
 		os.Exit(1)
 	}
 
+	// dagangni superadmin <nama>: buat akun superadmin / siapkan ulang (HP 2FA hilang). Hanya dari server.
+	if len(os.Args) == 3 && os.Args[1] == "superadmin" {
+		tok, err := app.BuatSuperadmin(ctx, db, os.Args[2])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Gagal:", err)
+			os.Exit(1)
+		}
+		fmt.Printf("Buka dalam 30 menit (sekali pakai):\n%s/super/siapkan?token=%s\n", strings.TrimRight(env("PUBLIK_URL", "https://kasir.zalldcloud.biz.id"), "/"), tok)
+		return
+	}
 	// dagangni impor-laporin <ekspor.json> <kode-toko>: pindahkan data laporin jadi satu toko baru
 	if len(os.Args) == 4 && os.Args[1] == "impor-laporin" {
 		isi, err := os.ReadFile(os.Args[2])

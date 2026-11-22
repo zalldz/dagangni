@@ -5,7 +5,8 @@
 	// ?toko=<kode> dari link/bookmark toko (mis. alamat lama laporin): kode toko langsung terisi
 	const dariLink = new URLSearchParams(location.search).get('toko')?.trim().toLowerCase() ?? '';
 	if (dariLink) simpan('dg_kode', dariLink);
-	let mode = $state<'masuk' | 'daftar'>(ambil('dg_kode', '') ? 'masuk' : 'daftar');
+	// selalu mulai dari Masuk: daftar toko baru hanya lewat tautan kecil (supaya kasir tidak membuat toko tanpa sengaja)
+	let mode = $state<'masuk' | 'daftar'>('masuk');
 	let kode = $state(ambil('dg_kode', ''));
 	let gantiToko = $state(!ambil('dg_kode', ''));
 	let nama = $state('');
@@ -70,12 +71,8 @@
 			<button class="utama" onclick={() => muatMe()}>Mulai jualan</button>
 		</div>
 	{:else}
-		<div class="segmen" role="radiogroup" aria-label="Pilih">
-			<label><input type="radio" bind:group={mode} value="masuk" /><span>Masuk</span></label>
-			<label><input type="radio" bind:group={mode} value="daftar" /><span>Daftar toko baru</span></label>
-		</div>
-
 		<div class="kartu">
+			{#if mode === 'daftar'}<p class="peringatan">Ini untuk <b>membuat toko baru</b>. Kasir cukup <b>masuk</b> dengan kode toko dari pemilik.</p>{/if}
 			{#if mode === 'masuk'}
 				<form onsubmit={masuk}>
 					{#if gantiToko}
@@ -108,6 +105,7 @@
 					<div class="galat" role="alert">{galat}</div>
 					<button class="utama penuh" disabled={sibuk}>{sibuk ? 'Memeriksa…' : 'Masuk'}</button>
 				</form>
+				<p class="lain">Pemilik usaha dan belum punya toko di Dagangni?<br /><button type="button" class="datar kecil" onclick={() => { galat = ''; mode = 'daftar'; }}>Daftarkan toko baru →</button></p>
 			{:else}
 				<form onsubmit={daftar}>
 					<div class="isian">
@@ -130,6 +128,7 @@
 					<div class="galat" role="alert">{galat}</div>
 					<button class="utama penuh" disabled={sibuk}>{sibuk ? 'Membuat toko…' : 'Buat toko'}</button>
 				</form>
+				<p class="lain"><button type="button" class="datar kecil" onclick={() => { galat = ''; mode = 'masuk'; }}>← Sudah punya toko? Masuk</button></p>
 			{/if}
 		</div>
 	{/if}
@@ -144,5 +143,8 @@
 	.toko { background: var(--kartu-2); border-radius: var(--r); padding: .25rem .25rem .25rem .85rem; margin-bottom: 1rem; }
 	.pilih-nama { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .5rem; }
 	.pilih-nama .aktif { border-color: var(--aksen); color: var(--aksen); background: var(--aksen-lembut); }
+	.lain { text-align: center; margin: 1rem 0 0; color: var(--redup); font-size: .9rem; }
+	.lain button { color: var(--aksen); }
+	.peringatan { background: var(--kuning-lembut); padding: .6rem .8rem; border-radius: var(--r); font-size: .92rem; }
 	.kode { font-size: 1.6rem; font-weight: 800; color: var(--aksen); background: var(--aksen-lembut); padding: .6rem; border-radius: var(--r); text-align: center; user-select: all; }
 </style>
