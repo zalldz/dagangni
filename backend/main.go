@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
@@ -36,6 +37,20 @@ func main() {
 	defer db.Close()
 	if err := app.Migrasi(ctx, db); err != nil {
 		slog.Error("migrasi gagal", "err", err)
+		os.Exit(1)
+	}
+
+	// dagangni impor-laporin <ekspor.json> <kode-toko>: pindahkan data laporin jadi satu toko baru
+	if len(os.Args) == 4 && os.Args[1] == "impor-laporin" {
+		isi, err := os.ReadFile(os.Args[2])
+		if err == nil {
+			var r string
+			if r, err = app.ImporLaporin(ctx, db, isi, os.Args[3]); err == nil {
+				fmt.Println("Berhasil:", r)
+				return
+			}
+		}
+		fmt.Fprintln(os.Stderr, "Gagal (tidak ada yang tersimpan):", err)
 		os.Exit(1)
 	}
 

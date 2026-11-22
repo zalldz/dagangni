@@ -265,7 +265,8 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if u.ID == 0 {
 		h = string(hashPalsu)
 	}
-	if bcrypt.CompareHashAndPassword([]byte(h), []byte(d.Pin)) != nil || u.ID == 0 {
+	cocok, lama := cocokPin(h, d.Pin)
+	if !cocok || u.ID == 0 {
 		n, err := s.catatGagal(ctx, kIP, kN, kH)
 		if err != nil {
 			s.salah(w, err)
@@ -284,6 +285,11 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if _, err := s.DB.Exec(ctx, `DELETE FROM login_gagal WHERE k=$1`, kIP); err != nil {
 		s.salah(w, err)
 		return
+	}
+	if lama { // hash dari laporin: ganti ke bcrypt sekarang selagi PIN asli diketahui
+		if nh, err := bcrypt.GenerateFromPassword([]byte(d.Pin), bcrypt.DefaultCost); err == nil {
+			_, _ = s.DB.Exec(ctx, `UPDATE pengguna SET pin_hash=$2 WHERE id=$1`, u.ID, string(nh))
+		}
 	}
 	if u.Peran == "owner" && !dikenal && s.Notif != nil {
 		s.Notif(u.TokoID, fmt.Sprintf("🔐 Login pemilik '%s' dari HP baru (IP %s). Bukan Anda? Segera ganti PIN.", nama, ipKlien(r)))
@@ -342,7 +348,7 @@ func (s *Server) cekPinPemilik(r *http.Request, p Pengguna, pin string) (string,
 		if err := rows.Scan(&nama, &h); err != nil {
 			return "", err
 		}
-		if bcrypt.CompareHashAndPassword([]byte(h), []byte(pin)) == nil {
+		if ok, _ := cocokPin(h, pin); ok {
 			return nama, nil
 		}
 	}

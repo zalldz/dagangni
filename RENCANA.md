@@ -27,7 +27,7 @@ Uang selalu `BIGINT` rupiah (tanpa desimal). Waktu `timestamptz`, ditampilkan se
 4. ✅ **Pembayaran & struk** (2026-11-22) — QRIS dinamis dari QRIS statis toko, struk teks/ESC-POS, printer LAN, RawBT/Bluetooth.
 5. ✅ **Pelanggan** (2026-11-22) — menu QR per meja, pesan antar (status, ongkir, QR pembayaran), foto produk.
 6. ✅ **Telegram** (2026-11-22) — bot per toko: catat uang, rekap harian/mingguan + grafik, stok menipis, backup, notif keamanan.
-7. **Pindah dari laporin** — skrip impor `laporin.db` ke satu toko, uji paralel, lalu matikan laporin.
+7. ✅ **Pindah dari laporin** (2026-11-22: data JAJANAN MAMA ALI sudah diimpor, angka cocok; laporin masih jalan sampai pemilik memutuskan) — skrip impor `laporin.db` ke satu toko, uji paralel, lalu matikan laporin.
 8. **Produksi** — deploy (systemd/PM2 + cloudflared), backup Postgres terjadwal, pemantauan.
 
 ## Paritas fitur laporin (centang saat selesai)
@@ -54,5 +54,9 @@ TEST_DATABASE_URL=postgres://dagangni:<DB_PASSWORD>@127.0.0.1:5433/dagangni_tes 
 cd ../frontend && npm install && npm run build   # hasil ke backend/web/dist, ikut dibundel saat go build
 npm run dev                                      # pengembangan tampilan, /api diteruskan ke :8099
 python3 uji/e2e.py <folder>                      # uji alur lengkap di browser ukuran HP (DB kosong)
+
+# pindah dari laporin (laporin.db dibuka read-only; hapus file JSON setelahnya: berisi hash PIN & data pelanggan)
+python3 -I alat/ekspor_laporin.py /path/laporin.db > /tmp/l.json && chmod 600 /tmp/l.json
+DATABASE_URL=... backend/dagangni impor-laporin /tmp/l.json <kode-toko> && rm /tmp/l.json
 ```
 Go 1.22 di server ini: pakai `GOTOOLCHAIN=local`; dependensi dipatok ke versi yang cocok (pgx v5.7.2, x/crypto v0.31.0).
