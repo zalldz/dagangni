@@ -7,6 +7,7 @@
 
 	let daftar = $state<any[]>([]);
 	let galat = $state('');
+	let tgl = $state(''); // kosong = hari ini
 	let pilih = $state<any>(null);
 	let lembar = $state(false);
 	let metodeBaru = $state('tunai');
@@ -17,12 +18,19 @@
 	async function muat() {
 		galat = '';
 		try {
-			daftar = (await api('pesanan')).pesanan;
+			daftar = (await api('pesanan' + (tgl ? `?tanggal=${tgl}` : ''))).pesanan;
 		} catch (e) {
 			galat = e instanceof Offline ? 'Sedang offline — riwayat tampil lagi saat internet kembali.' : pesan(e);
 		}
 	}
 	onMount(muat);
+	const hariIni = () => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD lokal
+	function geser(n: number) {
+		const d = new Date((tgl || hariIni()) + 'T12:00:00');
+		d.setDate(d.getDate() + n);
+		tgl = d.toLocaleDateString('sv-SE');
+		muat();
+	}
 
 	function buka(o: any) {
 		pilih = o;
@@ -43,8 +51,14 @@
 </script>
 
 <div class="antara kepala">
-	<h2>Hari ini</h2>
+	<h2>{!tgl || tgl === hariIni() ? 'Hari ini' : tgl}</h2>
 	<span class="redup">{daftar.filter((o) => o.status === 'selesai').length} transaksi · <b>{rp(omzet)}</b></span>
+</div>
+
+<div class="baris tgl">
+	<button class="kecil" onclick={() => geser(-1)} aria-label="Hari sebelumnya">◀</button>
+	<input type="date" class="isi" value={tgl || hariIni()} max={hariIni()} onchange={(e) => { tgl = e.currentTarget.value; muat(); }} />
+	<button class="kecil" onclick={() => geser(1)} disabled={!tgl || tgl >= hariIni()} aria-label="Hari berikutnya">▶</button>
 </div>
 
 {#if antreSaya.length}
@@ -84,7 +98,7 @@
 		{/each}
 	</ul>
 {:else if !galat}
-	<div class="kosong"><b>Belum ada transaksi</b>Transaksi hari ini muncul di sini.</div>
+	<div class="kosong"><b>Belum ada transaksi</b>Tidak ada transaksi di tanggal ini.</div>
 {/if}
 
 <Lembar bind:buka={lembar} judul={pilih ? `Transaksi #${pilih.id}` : ''}>
@@ -121,6 +135,7 @@
 
 <style>
 	.kepala { margin-bottom: .75rem; }
+	.tgl { margin-bottom: .75rem; }
 	.kepala h2 { margin: 0; }
 	section { margin-bottom: 1rem; }
 	section.kuning { background: var(--kuning-lembut); }

@@ -276,10 +276,18 @@ func (s *Server) ambilPesanan(ctx context.Context, tokoID, id int64) (*Pesanan, 
 // pesananDaftar: transaksi hari ini (zona toko). Kasir hanya melihat miliknya.
 func (s *Server) pesananDaftar(w http.ResponseWriter, r *http.Request) {
 	p := penggunaDari(r)
+	var tgl *string // ?tanggal=YYYY-MM-DD; kosong = hari ini
+	if v := r.URL.Query().Get("tanggal"); v != "" {
+		if _, err := time.Parse("2006-01-02", v); err != nil {
+			s.salah(w, gagal("tanggal tidak valid"))
+			return
+		}
+		tgl = &v
+	}
 	rows, err := s.DB.Query(r.Context(), `SELECT o.id, o.waktu, u.nama, o.subtotal, o.diskon, o.pajak, o.total, o.metode, o.bayar, o.kembali, o.status, o.offline, o.disetujui, o.ongkir
 		FROM pesanan o JOIN pengguna u ON u.id=o.pengguna_id JOIN toko t ON t.id=o.toko_id
-		WHERE o.toko_id=$1 AND (o.waktu AT TIME ZONE t.zona)::date = ($2::timestamptz AT TIME ZONE t.zona)::date
-		  AND ($3 OR o.pengguna_id=$4) ORDER BY o.id DESC`, p.TokoID, s.Sekarang(), p.Peran == "owner", p.ID)
+		WHERE o.toko_id=$1 AND (o.waktu AT TIME ZONE t.zona)::date = COALESCE($5::date, ($2::timestamptz AT TIME ZONE t.zona)::date)
+		  AND ($3 OR o.pengguna_id=$4) ORDER BY o.id DESC`, p.TokoID, s.Sekarang(), p.Peran == "owner", p.ID, tgl)
 	if err != nil {
 		s.salah(w, err)
 		return
