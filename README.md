@@ -2,9 +2,9 @@
 
 Kasir warung yang gampang, satu layanan untuk banyak toko. Jalan di HP lewat browser (bisa dipasang ke layar utama) dan tetap bisa jualan saat internet mati. Penerus aplikasi lama "laporin".
 
-> 🖥️ **Coba demo langsung**: [https://demo-kasir.zalldcloud.biz.id](https://demo-kasir.zalldcloud.biz.id)
-> Buka → **Buat toko** → dapat kode toko → kasir masuk dengan kode + nama + PIN.
-> Database demo terpisah dan berkala dibersihkan — jangan simpan data asli.
+> 🖥️ **Coba demo langsung (tanpa install)**: [https://zalldz.github.io/dagangni](https://zalldz.github.io/dagangni)
+> Simulasi kasir frontend-saja: ketuk produk → bayar → struk. Semua data palsu, hilang saat refresh —
+> versi asli (backend + database) pasang sendiri dengan panduan di bawah.
 
 ## Fitur
 - **Kasir**: ketuk produk → bayar (tunai dengan kembalian, QRIS dengan nominal otomatis, transfer) → struk (cetak browser, atau printer Bluetooth lewat RawBT). Diskon dan pajak.

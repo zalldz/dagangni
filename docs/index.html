@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dagangni — Demo Kasir (simulasi)</title>
+<meta name="description" content="Demo frontend-only aplikasi kasir Dagangni. Simulasi penuh di browser: keranjang, bayar, struk. Tanpa server, tanpa data asli." />
+<style>
+  :root{
+    --bg:#f7f3ef; --kartu:#ffffff; --kartu2:#f1ebe5; --teks:#1f1a17; --redup:#6b6058;
+    --garis:#e2d9d1; --aksen:#b4472a; --aksen-teks:#fff; --aksen-lembut:#fbe7df; --hijau:#1f7a4a;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#15110f; --kartu:#221c19; --kartu2:#2c2521; --teks:#f2ece7; --redup:#b3a79e;
+      --garis:#3a322d; --aksen:#f08a62; --aksen-teks:#1c1310; --aksen-lembut:#3d2419; --hijau:#6fd39b; }
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--teks); min-height:100vh}
+  header{background:var(--kartu); border-bottom:1px solid var(--garis); padding:12px 16px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:5}
+  header h1{font-size:17px} header h1 span{color:var(--aksen)}
+  .badge{font-size:11px; background:var(--aksen-lembut); color:var(--aksen); border-radius:999px; padding:4px 10px; font-weight:600}
+  main{max-width:760px; margin:0 auto; padding:16px; display:grid; gap:16px}
+  .kartu{background:var(--kartu); border:1px solid var(--garis); border-radius:14px; padding:14px}
+  .kartu h2{font-size:14px; color:var(--redup); text-transform:uppercase; letter-spacing:.5px; margin-bottom:10px}
+  .produk{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px}
+  .p{background:var(--kartu2); border:1px solid var(--garis); border-radius:12px; padding:12px; cursor:pointer; transition:transform .08s, border-color .08s; text-align:left}
+  .p:active{transform:scale(.97)} .p:hover{border-color:var(--aksen)}
+  .p .nama{font-weight:600; font-size:14px} .p .harga{color:var(--aksen); font-weight:700; margin-top:4px} .p .stok{font-size:11px; color:var(--redup); margin-top:2px}
+  table{width:100%; border-collapse:collapse; font-size:14px}
+  td{padding:7px 4px; border-bottom:1px dashed var(--garis)}
+  td:last-child, th:last-child{text-align:right}
+  .jumlah{display:inline-flex; gap:6px; align-items:center}
+  .jumlah button{width:24px; height:24px; border-radius:8px; border:1px solid var(--garis); background:var(--kartu2); color:var(--teks); font-weight:700; cursor:pointer}
+  .total{display:flex; justify-content:space-between; font-size:18px; font-weight:800; padding-top:10px}
+  .bayar{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px}
+  .bayar button, .aksi button{border:0; border-radius:12px; padding:12px; font-weight:700; font-size:14px; cursor:pointer}
+  .b-tunai{background:var(--aksen); color:var(--aksen-teks)} .b-qris{background:var(--kartu2); color:var(--teks); border:1px solid var(--garis)}
+  .kembalian{margin-top:10px; font-size:14px} .kembalian b{color:var(--hijau)}
+  input{width:100%; padding:10px; border-radius:10px; border:1px solid var(--garis); background:var(--kartu2); color:var(--teks); font-size:16px}
+  .struk{font-family:ui-monospace,Menlo,monospace; font-size:12.5px; white-space:pre; background:var(--kartu2); border:1px dashed var(--garis); border-radius:12px; padding:14px; overflow-x:auto}
+  .aksi{display:flex; gap:8px; margin-top:10px}
+  .aksi .cetak{background:var(--hijau); color:#fff; flex:1} .aksi .baru{background:var(--kartu2); color:var(--teks); border:1px solid var(--garis)}
+  .qr{width:120px; height:120px; margin:10px auto; display:grid; place-items:center; background:
+    repeating-conic-gradient(var(--teks) 0 25%, var(--kartu) 0 50%) 0 0/14px 14px; border-radius:8px; border:1px solid var(--garis)}
+  footer{text-align:center; font-size:12px; color:var(--redup); padding:20px}
+  footer a{color:var(--aksen)}
+  .riwayat{font-size:13px} .riwayat li{margin:6px 0 6px 16px; color:var(--redup)}
+  .sembunyi{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧺 Dagangni <span>— Toko Demo</span></h1>
+  <span class="badge">SIMULASI · data palsu</span>
+</header>
+<main>
+  <section class="kartu">
+    <h2>Produk — ketuk untuk masuk keranjang</h2>
+    <div class="produk" id="grid"></div>
+  </section>
+
+  <section class="kartu">
+    <h2>Keranjang</h2>
+    <table id="keranjang"><tbody></tbody></table>
+    <div class="total"><span>Total</span><span id="total">Rp0</span></div>
+    <div class="bayar">
+      <button class="b-tunai" onclick="bayar('tunai')">💵 Bayar tunai</button>
+      <button class="b-qris" onclick="bayar('qris')">📱 Bayar QRIS</button>
+    </div>
+    <div id="tunai-box" class="sembunyi">
+      <div class="kembalian">Uang diterima: <input id="uang" type="number" inputmode="numeric" placeholder="mis. 50000" oninput="hitungKembali()" /></div>
+      <div class="kembalian">Kembalian: <b id="kembali">Rp0</b></div>
+      <div class="bayar"><button class="b-tunai" onclick="selesai('Tunai')">✅ Selesaikan</button></div>
+    </div>
+    <div id="qris-box" class="sembunyi">
+      <div class="qr" aria-hidden="true"></div>
+      <div class="kembalian" style="text-align:center">(simulasi QR — ini demo statis)</div>
+      <div class="bayar"><button class="b-tunai" onclick="selesai('QRIS')">✅ Sudah dibayar</button></div>
+    </div>
+  </section>
+
+  <section class="kartu sembunyi" id="struk-box">
+    <h2>Struk</h2>
+    <div class="struk" id="struk"></div>
+    <div class="aksi">
+      <button class="cetak" onclick="window.print()">🖨️ Cetak</button>
+      <button class="baru" onclick="reset()">Transaksi baru</button>
+    </div>
+  </section>
+
+  <section class="kartu">
+    <h2>Riwayat sesi ini</h2>
+    <ul class="riwayat" id="riwayat"><li>Belum ada transaksi.</li></ul>
+  </section>
+
+  <section class="kartu">
+    <h2>Yang TIDAK ada di demo ini</h2>
+    <p style="font-size:13px; color:var(--redup); line-height:1.6">
+      Ini simulasi <b>frontend-saja</b>: semua data palsu dan hilang saat halaman di-refresh.
+      Aplikasi asli punya backend Go + PostgreSQL, multi-toko, login PIN per kasir,
+      offline PWA, printer Bluetooth, QRIS dinamis, laporan, dan bot Telegram.
+      Lihat <a href="https://github.com/zalldz/dagangni" style="color:var(--aksen)">README</a> untuk pasang versi asli.
+    </p>
+  </section>
+</main>
+<footer>Dagangni — demo statis di-host GitHub Pages · <a href="https://github.com/zalldz/dagangni">github.com/zalldz/dagangni</a></footer>
+
+<script>
+const PRODUK = [
+  {n:"Tahu sumedang",   h:2000,  s:40},
+  {n:"Tempe goreng",    h:1500,  s:30},
+  {n:"Pisang goreng",   h:2500,  s:25},
+  {n:"Lumpia",          h:3000,  s:20},
+  {n:"Es teh manis",    h:3000,  s:50},
+  {n:"Kopi susu",       h:5000,  s:35},
+  {n:"Nasi ayam",       h:15000, s:12},
+  {n:"Mie instan",      h:3500,  s:48},
+  {n:"Air mineral",     h:4000,  s:60},
+  {n:"Roti sobek",      h:12000, s:9},
+  {n:"Susu UHT",        h:6500,  s:22},
+  {n:"Keripik singkong",h:10000, s:15},
+];
+const rp = v => "Rp" + v.toLocaleString("id-ID");
+let cart = {};      // nama -> qty
+let idx = {};
+
+const grid = document.getElementById("grid");
+PRODUK.forEach((p,i) => {
+  idx[p.n] = p;
+  const b = document.createElement("button");
+  b.className = "p";
+  b.innerHTML = `<div class="nama">${p.n}</div><div class="harga">${rp(p.h)}</div><div class="stok">sisa ${p.s}</div>`;
+  b.onclick = () => tambah(p.n);
+  grid.appendChild(b);
+});
+
+function tambah(n){ cart[n] = (cart[n]||0) + 1; render(); }
+function kurang(n){ if(--cart[n] <= 0) delete cart[n]; render(); }
+
+function render(){
+  const tb = document.querySelector("#keranjang tbody");
+  tb.innerHTML = "";
+  let total = 0;
+  for (const [n,q] of Object.entries(cart)){
+    const p = idx[n]; total += p.h*q;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${n}</td><td><span class="jumlah"><button onclick="kurang('${n}')">−</button> ${q} × ${rp(p.h)}</span></td><td>${rp(p.h*q)}</td>`;
+    tb.appendChild(tr);
+  }
+  if (!Object.keys(cart).length) tb.innerHTML = `<tr><td style="color:var(--redup)">Keranjang kosong — ketuk produk di atas.</td></tr>`;
+  document.getElementById("total").textContent = rp(total);
+  return total;
+}
+function total(){ return Object.entries(cart).reduce((t,[n,q]) => t + idx[n].h*q, 0); }
+
+function bayar(m){
+  if (!total()) { alert("Keranjang masih kosong 🙂"); return; }
+  document.getElementById("tunai-box").classList.toggle("sembunyi", m !== "tunai");
+  document.getElementById("qris-box").classList.toggle("sembunyi", m !== "qris");
+  document.getElementById("uang").value = "";
+  document.getElementById("kembali").textContent = "Rp0";
+}
+function hitungKembali(){
+  const d = (+document.getElementById("uang").value||0) - total();
+  document.getElementById("kembali").textContent = rp(Math.max(d,0));
+}
+function selesai(metode){
+  const t = total();
+  const no = "DK" + String(Date.now()).slice(-6);
+  const w = new Date().toLocaleString("id-ID");
+  const rows = Object.entries(cart).map(([n,q]) => `${n.padEnd(18)} ${q}x ${rp(idx[n].h*q)}`).join("\n");
+  document.getElementById("struk").textContent =
+`      TOKO DEMO DAGANGNI
+   (simulasi — bukan struk asli)
+--------------------------------
+No : ${no}
+Waktu : ${w}
+--------------------------------
+${rows}
+--------------------------------
+TOTAL          ${rp(t)}
+BAYAR (${metode})
+KEMBALIAN      ${rp(metode==='Tunai' ? Math.max((+document.getElementById("uang").value||0)-t,0) : 0)}
+--------------------------------
+  Terima kasih 🙏
+  demo statis - data hilang saat refresh`;
+  document.getElementById("tunai-box").classList.add("sembunyi");
+  document.getElementById("qris-box").classList.add("sembunyi");
+  document.getElementById("struk-box").classList.remove("sembunyi");
+  const ul = document.getElementById("riwayat");
+  if (ul.firstElementChild.tagName === "LI" && ul.textContent.includes("Belum ada")) ul.innerHTML = "";
+  const li = document.createElement("li");
+  li.textContent = `${w} — ${no} — ${rp(t)} (${metode})`;
+  ul.prepend(li);
+  cart = {}; render();
+}
+function reset(){
+  document.getElementById("struk-box").classList.add("sembunyi");
+}
+</script>
+</body>
+</html>
