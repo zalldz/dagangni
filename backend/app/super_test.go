@@ -39,12 +39,12 @@ func TestSuperadmin(t *testing.T) {
 
 	// toko korban & toko salah daftar
 	o := baru(t, hs, "1.1.1.1")
-	o.wajib(200, "/api/daftar", map[string]any{"nama_toko": "Jajanan Mama Ali", "nama": "zalld", "pin": "123456"})
+	o.wajib(200, "/api/daftar", map[string]any{"nama_toko": "Toko Demo", "nama": "pemilik", "pin": "123456"})
 	pid := o.wajib(200, "/api/produk", map[string]any{"nama": "Ceker", "harga": 1000, "stok": 9})["id"]
 	o.wajib(200, "/api/pesanan", map[string]any{"items": []any{map[string]any{"id": pid, "qty": 1}}, "metode": "qris"})
 	o.wajib(200, "/api/kasir", map[string]any{"nama": "Sari", "pin": "1111"})
 	salah := baru(t, hs, "1.1.1.2")
-	salah.wajib(200, "/api/daftar", map[string]any{"nama_toko": "Jajanan Mama Ali", "nama": "zalld", "pin": "654321"})
+	salah.wajib(200, "/api/daftar", map[string]any{"nama_toko": "Toko Demo", "nama": "pemilik", "pin": "654321"})
 
 	// penyiapan dari server
 	if _, err := BuatSuperadmin(ctx, srv.DB, "X!"); err == nil {
@@ -93,24 +93,24 @@ func TestSuperadmin(t *testing.T) {
 		t.Fatal(daftar)
 	}
 	idAsli, idSalah := daftar[1].(map[string]any)["id"], daftar[0].(map[string]any)["id"]
-	if daftar[1].(map[string]any)["transaksi"].(float64) != 1 || daftar[0].(map[string]any)["kode"] != "jajanan-mama-ali-2" {
+	if daftar[1].(map[string]any)["transaksi"].(float64) != 1 || daftar[0].(map[string]any)["kode"] != "toko-demo-2" {
 		t.Fatal(daftar)
 	}
 
 	// bekukan: semua HP toko keluar, login & menu publik ditolak; aktifkan lagi
 	sa.wajib(200, fmt.Sprintf("/api/super/toko/%v", idAsli), map[string]any{"aksi": "bekukan"})
 	o.wajib(401, "/api/me", nil)
-	o.wajib(401, "/api/login", map[string]any{"kode_toko": "jajanan-mama-ali", "nama": "zalld", "pin": "123456"})
-	baru(t, hs, "").wajib(404, "/api/publik/toko/jajanan-mama-ali/menu", nil)
+	o.wajib(401, "/api/login", map[string]any{"kode_toko": "toko-demo", "nama": "pemilik", "pin": "123456"})
+	baru(t, hs, "").wajib(404, "/api/publik/toko/toko-demo/menu", nil)
 	sa.wajib(200, fmt.Sprintf("/api/super/toko/%v", idAsli), map[string]any{"aksi": "aktifkan"})
-	o.wajib(200, "/api/login", map[string]any{"kode_toko": "jajanan-mama-ali", "nama": "zalld", "pin": "123456"})
+	o.wajib(200, "/api/login", map[string]any{"kode_toko": "toko-demo", "nama": "pemilik", "pin": "123456"})
 
 	// hapus toko: wajib ketik kode toko + kode 2FA baru
 	maju()
-	sa.wajib(400, fmt.Sprintf("/api/super/toko/%v", idSalah), map[string]any{"aksi": "hapus", "konfirmasi": "jajanan-mama-ali-2", "kode_2fa": "000000"})
-	sa.wajib(400, fmt.Sprintf("/api/super/toko/%v", idSalah), map[string]any{"aksi": "hapus", "konfirmasi": "jajanan-mama-ali", "kode_2fa": kode()})
+	sa.wajib(400, fmt.Sprintf("/api/super/toko/%v", idSalah), map[string]any{"aksi": "hapus", "konfirmasi": "toko-demo-2", "kode_2fa": "000000"})
+	sa.wajib(400, fmt.Sprintf("/api/super/toko/%v", idSalah), map[string]any{"aksi": "hapus", "konfirmasi": "toko-demo", "kode_2fa": kode()})
 	maju()
-	sa.wajib(200, fmt.Sprintf("/api/super/toko/%v", idSalah), map[string]any{"aksi": "hapus", "konfirmasi": "jajanan-mama-ali-2", "kode_2fa": kode()})
+	sa.wajib(200, fmt.Sprintf("/api/super/toko/%v", idSalah), map[string]any{"aksi": "hapus", "konfirmasi": "toko-demo-2", "kode_2fa": kode()})
 	salah.wajib(401, "/api/me", nil)
 	if n := len(sa.wajib(200, "/api/super/toko", nil)["toko"].([]any)); n != 1 {
 		t.Fatal("toko salah belum terhapus", n)
@@ -137,7 +137,7 @@ func TestSuperadmin(t *testing.T) {
 	if len(pin) != 6 {
 		t.Fatal(pin)
 	}
-	baru(t, hs, "3.3.3.3").wajib(200, "/api/login", map[string]any{"kode_toko": "jajanan-mama-ali", "nama": "Sari", "pin": pin})
+	baru(t, hs, "3.3.3.3").wajib(200, "/api/login", map[string]any{"kode_toko": "toko-demo", "nama": "Sari", "pin": pin})
 	maju()
 	sa.wajib(200, fmt.Sprintf("/api/super/pengguna/%v", sari), map[string]any{"aksi": "hapus", "kode_2fa": kode()}) // belum punya riwayat
 	maju()
@@ -159,7 +159,7 @@ func TestSuperadmin(t *testing.T) {
 	o.wajib(200, "/api/shift/buka", map[string]any{"modal": 1})
 	o.wajib(200, "/api/kas", map[string]any{"jenis": "keluar", "keterangan": "x", "jumlah": 1})
 	maju()
-	sa.wajib(200, fmt.Sprintf("/api/super/toko/%v", idAsli), map[string]any{"aksi": "hapus", "konfirmasi": "jajanan-mama-ali", "kode_2fa": kode()})
+	sa.wajib(200, fmt.Sprintf("/api/super/toko/%v", idAsli), map[string]any{"aksi": "hapus", "konfirmasi": "toko-demo", "kode_2fa": kode()})
 	var sisa int
 	_ = srv.DB.QueryRow(ctx, `SELECT (SELECT COUNT(*) FROM pesanan)+(SELECT COUNT(*) FROM pengguna)+(SELECT COUNT(*) FROM produk)+(SELECT COUNT(*) FROM kas)+(SELECT COUNT(*) FROM shift)`).Scan(&sisa)
 	if sisa != 0 {

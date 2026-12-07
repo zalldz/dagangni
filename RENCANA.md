@@ -27,8 +27,8 @@ Uang selalu `BIGINT` rupiah (tanpa desimal). Waktu `timestamptz`, ditampilkan se
 4. ✅ **Pembayaran & struk** (2026-11-22) — QRIS dinamis dari QRIS statis toko, struk teks/ESC-POS, printer LAN, RawBT/Bluetooth.
 5. ✅ **Pelanggan** (2026-11-22) — menu QR per meja, pesan antar (status, ongkir, QR pembayaran), foto produk.
 6. ✅ **Telegram** (2026-11-22) — bot per toko: catat uang, rekap harian/mingguan + grafik, stok menipis, backup, notif keamanan.
-7. ✅ **Pindah dari laporin** (2026-11-22: data JAJANAN MAMA ALI sudah diimpor, angka cocok; laporin masih jalan sampai pemilik memutuskan) — skrip impor `laporin.db` ke satu toko, uji paralel, lalu matikan laporin.
-8. ✅ **Produksi** (2026-11-22 13.58 WIB: Dagangni MENGGANTIKAN laporin di https://kasir.zalldcloud.biz.id — PM2 `dagangni` port 8098, bot @LaporCuk_bot, alamat lama /pos/... dialihkan; laporin dihentikan (pm2 stop). Backup cron 02.30 teruji pulih) — deploy (systemd/PM2 + cloudflared), backup Postgres terjadwal, pemantauan.
+7. ✅ **Pindah dari laporin** (2026-11-22: data DEMO TOKO sudah diimpor, angka cocok; laporin masih jalan sampai pemilik memutuskan) — skrip impor `laporin.db` ke satu toko, uji paralel, lalu matikan laporin.
+8. ✅ **Produksi & demo** — deploy (systemd/PM2 + cloudflared), backup Postgres terjadwal, pemantauan; instance demo terpisah (DB `dagangni_demo`, tanpa bot) untuk calon pengguna mencoba langsung.
 
 ## Paritas fitur laporin (centang saat selesai)
 - [x] login PIN owner/kasir, ganti PIN = semua sesi keluar, nonaktifkan kasir (+ daftar toko, kunci salah PIN, isolasi toko)

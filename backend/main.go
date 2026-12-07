@@ -48,7 +48,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, "Gagal:", err)
 			os.Exit(1)
 		}
-		fmt.Printf("Buka dalam 30 menit (sekali pakai):\n%s/super/siapkan?token=%s\n", strings.TrimRight(env("PUBLIK_URL", "https://kasir.zalldcloud.biz.id"), "/"), tok)
+		fmt.Printf("Buka dalam 30 menit (sekali pakai):\n%s/super/siapkan?token=%s\n", strings.TrimRight(env("PUBLIK_URL", "https://kasir.example.com"), "/"), tok)
 		return
 	}
 	// dagangni impor-laporin <ekspor.json> <kode-toko>: pindahkan data laporin jadi satu toko baru

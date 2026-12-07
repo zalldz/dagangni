@@ -2,6 +2,10 @@
 
 Kasir warung yang gampang, satu layanan untuk banyak toko. Jalan di HP lewat browser (bisa dipasang ke layar utama) dan tetap bisa jualan saat internet mati. Penerus aplikasi lama "laporin".
 
+> 🖥️ **Coba demo langsung**: [https://demo-kasir.zalldcloud.biz.id](https://demo-kasir.zalldcloud.biz.id)
+> Buka → **Buat toko** → dapat kode toko → kasir masuk dengan kode + nama + PIN.
+> Database demo terpisah dan berkala dibersihkan — jangan simpan data asli.
+
 ## Fitur
 - **Kasir**: ketuk produk → bayar (tunai dengan kembalian, QRIS dengan nominal otomatis, transfer) → struk (cetak browser, atau printer Bluetooth lewat RawBT). Diskon dan pajak.
 - **Pelanggan**: scan QR meja atau buka link pesan antar, pesan dari HP sendiri, pantau status.
@@ -56,7 +60,7 @@ Untuk mencoba lewat `http://` tanpa HTTPS, tambahkan `COOKIE_SECURE=0` di `.env`
 | `HOST` | `127.0.0.1` | alamat yang didengarkan |
 | `COOKIE_SECURE` | `1` | `1` = cookie hanya lewat HTTPS |
 | `TELEGRAM_TOKEN` | kosong | token bot dari @BotFather; kosong = bot mati |
-| `PUBLIK_URL` | `https://kasir.zalldcloud.biz.id` | alamat publik untuk link penyiapan superadmin; ganti kalau domainmu lain |
+| `PUBLIK_URL` | `https://kasir.example.com` | alamat publik untuk link penyiapan superadmin; ganti kalau domainmu lain |
 | `LAPORIN_KODE` | kosong | kode toko hasil impor; alamat lama `/pos/...` dialihkan ke toko itu |
 
 `jalan.sh` menyusun `DATABASE_URL` sendiri dari `DB_PASSWORD`.
