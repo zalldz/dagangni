@@ -28,7 +28,7 @@ Go (`net/http`, pgx), PostgreSQL 16, SvelteKit (SPA/PWA). Tampilan dibundel ke d
 | `RENCANA.md` | keputusan desain dan status tahapan |
 
 ## Pasang dari nol
-Butuh: Go 1.22+, Node.js 22, Docker + Compose, PM2.
+Butuh: Go 1.25+, Node.js 22, Docker + Compose, PM2.
 
 ```bash
 git clone git@github.com:zalldz/dagangni.git && cd dagangni
@@ -42,7 +42,7 @@ docker compose up -d
 
 # 3. build: frontend DULU, baru backend (tampilan ikut dibundel)
 (cd frontend && npm ci && npm run build)
-(cd backend && GOTOOLCHAIN=local go build -ldflags="-s -w" -o dagangni .)
+(cd backend && go build -ldflags="-s -w" -o dagangni .)
 
 # 4. jalankan (skema database dibuat otomatis)
 pm2 start deploy/jalan.sh --name dagangni --interpreter bash && pm2 save
@@ -109,7 +109,7 @@ set -a; source .env; set +a
 URL="postgres://dagangni:$DB_PASSWORD@127.0.0.1:5433"
 
 # PORT dan token dipaksa supaya tidak bentrok dengan layanan/bot yang sedang jalan
-(cd backend && PORT=8099 TELEGRAM_TOKEN= COOKIE_SECURE=0 DATABASE_URL="$URL/dagangni" GOTOOLCHAIN=local go run .)
+(cd backend && PORT=8099 TELEGRAM_TOKEN= COOKIE_SECURE=0 DATABASE_URL="$URL/dagangni" go run .)
 (cd frontend && npm run dev)                            # tampilan, /api diteruskan ke :8099
 ```
 
@@ -126,7 +126,7 @@ Uji alur di browser (butuh Playwright untuk Python; backend di `:8099` dengan da
 ## Setelah mengubah kode
 ```bash
 (cd frontend && npm run check && npm run build) && \
-(cd backend && go vet ./... && GOTOOLCHAIN=local go build -ldflags="-s -w" -o dagangni .) && \
+(cd backend && go vet ./... && go build -ldflags="-s -w" -o dagangni .) && \
 pm2 restart dagangni
 ```
 
